@@ -75,6 +75,7 @@ All of files or resources used on my website can be found from the following lin
 [![](img/photos/pinephone.jpg)](https://github.com/steward-fu/website/releases/tag/pinephone)
 [![](img/photos/titan.jpg)](https://github.com/steward-fu/website/releases/tag/titan)
 [![](img/photos/titan2.jpg)](https://github.com/steward-fu/website/releases/tag/titan2)
+[![](img/photos/titan2e.jpg)](https://github.com/steward-fu/website/releases/tag/titan2e)
 [![](img/photos/titan-pocket.jpg)](https://github.com/steward-fu/website/releases/tag/titan-pocket)
 [![](img/photos/dm250.jpg)](https://github.com/steward-fu/website/releases/tag/dm250)
 [![](img/photos/c700.jpg)](https://github.com/steward-fu/website/releases/tag/zaurus)
