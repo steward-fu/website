@@ -1,0 +1,529 @@
+﻿<!-- head
+ ____________________________________________________________
+|                                                            |
+|    DESIGN + Pat Heard { http://fullahead.org }             |
+|      DATE + 2006.09.12                                     |
+| COPYRIGHT + Free use if this notice is kept in place.      |
+|____________________________________________________________|
+-->
+
+<head>
+<title>司徒的教學網站</title>
+<meta http-equiv="content-type" content="text/html; charset=UTF-8" />
+<meta http-equiv="content-type" content="application/xhtml+xml; charset=UTF-8" />
+<meta name="author" content="fullahead.org" />
+<meta name="keywords" content="XHTML, CSS, template, FullAhead" />
+<meta name="description" content="A valid, XHTML 1.0 template" />
+<meta name="robots" content="index, follow, noarchive" />
+<meta name="googlebot" content="noarchive" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, minimum-scale=0.1, maximum-scale=10.0" />
+
+<link rel="shortcut icon" href="../website.ico" />
+<link rel="stylesheet" type="text/css" href="../styles/shCore.css" />
+<link rel="stylesheet" type="text/css" href="../styles/shThemeDefault.css" />
+<link rel="stylesheet" type="text/css" href="../css/html.css" media="screen" />
+<link rel="stylesheet" type="text/css" href="../css/layout.css" media="screen" />
+
+<script type="text/javascript" src="../scripts/shCore.js"></script>
+<script type="text/javascript" src="../scripts/shBrushAppleScript.js"></script>
+<script type="text/javascript" src="../scripts/shBrushAS3.js"></script>
+<script type="text/javascript" src="../scripts/shBrushAsm.js"></script>
+<script type="text/javascript" src="../scripts/shBrushBash.js"></script>
+<script type="text/javascript" src="../scripts/shBrushColdFusion.js"></script>
+<script type="text/javascript" src="../scripts/shBrushCpp.js"></script>
+<script type="text/javascript" src="../scripts/shBrushD.js"></script>
+<script type="text/javascript" src="../scripts/shBrushCSharp.js"></script>
+<script type="text/javascript" src="../scripts/shBrushCss.js"></script>
+<script type="text/javascript" src="../scripts/shBrushDiff.js"></script>
+<script type="text/javascript" src="../scripts/shBrushErlang.js"></script>
+<script type="text/javascript" src="../scripts/shBrushGolang.js"></script>
+<script type="text/javascript" src="../scripts/shBrushGroovy.js"></script>
+<script type="text/javascript" src="../scripts/shBrushInf.js"></script>
+<script type="text/javascript" src="../scripts/shBrushJavaFX.js"></script>
+<script type="text/javascript" src="../scripts/shBrushJava.js"></script>
+<script type="text/javascript" src="../scripts/shBrushJScript.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPas.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPerl.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPhp.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPlain.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPowerShell.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPython.js"></script>
+<script type="text/javascript" src="../scripts/shBrushRuby.js"></script>
+<script type="text/javascript" src="../scripts/shBrushRust.js"></script>
+<script type="text/javascript" src="../scripts/shBrushSass.js"></script>
+<script type="text/javascript" src="../scripts/shBrushScad.js"></script>
+<script type="text/javascript" src="../scripts/shBrushBasic.js"></script>
+<script type="text/javascript" src="../scripts/shBrushVerilog.js"></script>
+<script type="text/javascript" src="../scripts/shBrushScala.js"></script>
+<script type="text/javascript" src="../scripts/shBrushSql.js"></script>
+<script type="text/javascript" src="../scripts/shBrushXml.js"></script>
+<script type="text/javascript" src="../scripts/shBrushFortran.js"></script>
+
+<script type="text/javascript">SyntaxHighlighter.all();</script>
+</head>
+
+<body>
+<div id="wrapper">
+<div id="content">
+
+<div id="header">
+<a href="https://steward-fu.github.io/website/index.htm"><h1><span class="big darkBrown">S</span>teward</h1></a>
+<h2><span class="highlight">分享是一種喜悅、更是一種幸福</span></h2>
+</div>
+
+<div id="page">
+
+<!-- body -->
+<h3><a href="../phone.htm">手機</a> - Unihertz Titan 2 Elite (None-EEA) - <b>如何修改Termux-X11按鍵(commit 1a7f6db)</b></h3>
+<hr size="1"><br>
+<p>
+參考資訊：<br>
+https://github.com/steward-fu/website/releases/tag/titan2e<br><br>
+
+termux-x11_mod_key_commit-1a7f6db.diff
+</p>
+<pre>
+diff --git a/lorie/build.gradle b/lorie/build.gradle
+index 10b2e90..1e6377e 100644
+--- a/lorie/build.gradle
++++ b/lorie/build.gradle
+@@ -23,6 +23,11 @@ def aidlHeaders = layout.buildDirectory.dir('generated/aidl_headers').get().asFi
+ 
+ android {
+     namespace 'com.termux.x11'
++
++    lint {
++        disable 'BlockedPrivateApi'
++    }
++
+     //noinspection GrDeprecatedAPIUsage
+     compileSdkVersion 34
+     ndkVersion termuxX11NdkVersion
+diff --git a/lorie/src/main/cpp/lorie/activity/activity.cpp b/lorie/src/main/cpp/lorie/activity/activity.cpp
+index 1ec125c..4b6ccba 100644
+--- a/lorie/src/main/cpp/lorie/activity/activity.cpp
++++ b/lorie/src/main/cpp/lorie/activity/activity.cpp
+@@ -551,8 +551,326 @@ JNIEXPORT jint JNI_OnLoad(JavaVM *vm, __unused void *reserved) {
+             {"sendKeyEvent", "(JIIZ)Z", (void *) +[](__unused JNIEnv* env, __unused jobject cls, jlong ptr, jint scan_code, jint key_code, jboolean key_down) -&gt; jboolean {
+                 lastInputTimestampMs = nowMs();
+                 auto* r = (LorieViewResources*) ptr;
++                static int alt_press = 0;
++                static int iso3_press = 0;
++                static int ctrl_press = 0;
++                static int shift_press = 0;
++                static int last_code[2] = { 0 };
++
++                auto sendMySpecialKey = [r](jint s, jint code, jboolean key_down) -&gt; jboolean {
++                    auto send_key = [r](jint key, jboolean state) {
++                        sendEvent(r, .key = {
++                            .t = EVENT_KEY,
++                            .key = static_cast&lt;uint16_t&gt;(key + 8),
++                            .state = state
++                        });
++                    };
++
++                    if (key_down) {
++                        send_key(s, 1);
++                        send_key(code, 1);
++
++                        last_code[0] = s;
++                        last_code[1] = code;
++                    }
++                    else {
++                        send_key(code, 0);
++                        send_key(s, 0);
++                    }
++
++                    return true;
++                };
++
+                 if (r &amp;&amp; r-&gt;connFd != -1) {
+                     int code = scan_code ?: (key_code &gt;= 0 &amp;&amp; key_code &lt; (jint) (sizeof(android_to_linux_keycode) / sizeof(*android_to_linux_keycode)) ? android_to_linux_keycode[key_code] : 0);
++                    //log(DEBUG, "Steward, original key: %d (%d %d %d)", code + 8, scan_code, key_code, key_down);
++
++                    // ATL or ISO3
++                    if ((code + 8 != 64) &amp;&amp; (code + 8 != 166))   {
++                        last_code[0] = 0;
++                        last_code[1] = code;
++                    }
++
++                    // skip key
++                    if ((code + 8) == 50 &amp;&amp; (scan_code == 0) &amp;&amp; (key_code == 59) &amp;&amp; (key_down == 0)) {
++                        return true;
++                    }
++
++                    switch (code + 8)   {
++                    case 64: // Alt
++                        alt_press = !!key_down;
++                        if (alt_press == 0) {
++                            lorieEvent t = { .key = { .t = EVENT_KEY, .key = 0, .state = 0 } };
++
++                            //log(DEBUG, "Steward, alt, %d, %d", last_code[0], last_code[1]);
++                            t.key.key = last_code[0] + 8;
++                            write(r-&gt;connFd, &amp;t, sizeof(t));
++
++                            t.key.key = last_code[1] + 8;
++                            write(r-&gt;connFd, &amp;t, sizeof(t));
++                        }
++                        return true;
++                    case 50: // SHIFT
++                        ctrl_press = !!key_down;
++                        last_code[1] = code = KEY_LEFTCTRL;
++                        break;
++                    case 110: // O
++                        shift_press = !!key_down;
++                        last_code[1] = code = KEY_LEFTSHIFT;
++                        break;
++                    case 166: // BACK
++                        iso3_press = !!key_down;
++                        if (iso3_press == 0) {
++                            lorieEvent t = { .key = { .t = EVENT_KEY, .key = 0, .state = 0 } };
++
++                            //log(DEBUG, "Steward, iso3, %d, %d", last_code[0], last_code[1]);
++                            t.key.key = last_code[0] + 8;
++                            write(r-&gt;connFd, &amp;t, sizeof(t));
++
++                            t.key.key = last_code[1] + 8;
++                            write(r-&gt;connFd, &amp;t, sizeof(t));
++                        }
++                        return true;
++                    case 588:
++                        last_code[1] = code = (alt_press || iso3_press) ? KEY_HOME : KEY_LEFT;
++                        break;
++                    case 261:
++                        last_code[1] = code = (alt_press || iso3_press) ? KEY_PAGEUP : KEY_UP;
++                        break;
++                    case 259:
++                        last_code[1] = code = (alt_press || iso3_press) ? KEY_PAGEDOWN : KEY_DOWN;
++                        break;
++                    case 62:
++                        last_code[1] = code = (alt_press || iso3_press) ? KEY_END : KEY_RIGHT;
++                        break;
++                    case 24: // Q
++                        if (alt_press) {
++                            last_code[1] = code = KEY_0;
++                        }
++                        if (iso3_press) {
++                            return sendMySpecialKey(KEY_LEFTSHIFT, KEY_6, key_down);
++                        }
++                        break;
++                    case 25: // W
++                        if (alt_press) {
++                            last_code[1] = code = KEY_1;
++                        }
++                        if (iso3_press) {
++                            return sendMySpecialKey(KEY_LEFTSHIFT, KEY_BACKSLASH, key_down);
++                        }
++                        break;
++                    case 26: // E
++                        if (alt_press) {
++                            last_code[1] = code = KEY_2;
++                        }
++                        if (iso3_press) {
++                            return sendMySpecialKey(KEY_LEFTSHIFT, KEY_7, key_down);
++                        }
++                        break;
++                    case 27: // R
++                        if (alt_press) {
++                            last_code[1] = code = KEY_3;
++                        }
++                        if (iso3_press) {
++                            return sendMySpecialKey(KEY_LEFTSHIFT, KEY_4, key_down);
++                        }
++                        break;
++                    case 28: // T
++                        if (alt_press) {
++                            return sendMySpecialKey(KEY_LEFTSHIFT, KEY_9, key_down);
++                        }
++                        if (iso3_press) {
++                            return sendMySpecialKey(KEY_LEFTSHIFT, KEY_LEFTBRACE, key_down);
++                        }
++                        break;
++                    case 29: // Y
++                        if (alt_press) {
++                            return sendMySpecialKey(KEY_LEFTSHIFT, KEY_0, key_down);
++                        }
++                        if (iso3_press) {
++                            return sendMySpecialKey(KEY_LEFTSHIFT, KEY_RIGHTBRACE, key_down);
++                        }
++                        break;
++                    case 30: // U
++                        if (alt_press) {
++                            return sendMySpecialKey(KEY_LEFTSHIFT, KEY_MINUS, key_down);
++                        }
++                        if (iso3_press) {
++                            last_code[1] = code = KEY_EQUAL;
++                        }
++                        break;
++                    case 31: // I
++                        if (alt_press) {
++                            last_code[1] = code = KEY_MINUS;
++                        }
++                        if (iso3_press) {
++                            return sendMySpecialKey(KEY_LEFTSHIFT, KEY_GRAVE, key_down);
++                        }
++                        break;
++                    case 32: // O
++                        if (alt_press) {
++                            return sendMySpecialKey(KEY_LEFTSHIFT, KEY_EQUAL, key_down);
++                        }
++                        if (iso3_press) {
++                            last_code[1] = code = KEY_BACKSLASH;
++                        }
++                        break;
++                    case 33: // P
++                        if (alt_press) {
++                            return sendMySpecialKey(KEY_LEFTSHIFT, KEY_2, key_down);
++                        }
++                        if (iso3_press) {
++                            last_code[1] = code = KEY_SEMICOLON;
++                        }
++                        break;
++                    case 38: // A
++                        if (alt_press) {
++                            return sendMySpecialKey(KEY_LEFTSHIFT, KEY_8, key_down);
++                        }
++                        break;
++                    case 39: // S
++                        if (alt_press) {
++                            last_code[1] = code = KEY_4;
++                        }
++                        break;
++                    case 40: // D
++                        if (alt_press) {
++                            last_code[1] = code = KEY_5;
++                        }
++                        break;
++                    case 41: // F
++                        if (alt_press) {
++                            last_code[1] = code = KEY_6;
++                        }
++                        break;
++                    case 42: // G
++                        if (alt_press) {
++                            last_code[1] = code = KEY_SLASH;
++                        }
++                        if (iso3_press) {
++                            last_code[1] = code = KEY_LEFTBRACE;
++                        }
++                        break;
++                    case 43: // H
++                        if (alt_press) {
++                            return sendMySpecialKey(KEY_LEFTSHIFT, KEY_SEMICOLON, key_down);
++                        }
++                        if (iso3_press) {
++                            last_code[1] = code = KEY_RIGHTBRACE;
++                        }
++                        break;
++                    case 44: // J
++                        if (alt_press) {
++                            return sendMySpecialKey(KEY_LEFTSHIFT, KEY_3, key_down);
++                        }
++                        if (iso3_press) {
++                            return sendMySpecialKey(KEY_LEFTSHIFT, KEY_5, key_down);
++                        }
++                        break;
++                    case 45: // K
++                        if (alt_press) {
++                            last_code[1] = code = KEY_APOSTROPHE;
++                        }
++                        if (iso3_press) {
++                            last_code[1] = code = KEY_GRAVE;
++                        }
++                        break;
++                    case 46: // L
++                        if (alt_press) {
++                            return sendMySpecialKey(KEY_LEFTSHIFT, KEY_APOSTROPHE, key_down);
++                        }
++                        if (iso3_press) {
++                            last_code[1] = code = KEY_PRINT;
++                        }
++                        break;
++                    case 22: // BACKSPACE
++                        if (alt_press || iso3_press) {
++                            last_code[1] = code = KEY_TAB;
++                        }
++
++                        if (shift_press) {
++                            lorieEvent t[] = {
++                                { .key = { .t = EVENT_KEY, .key = KEY_LEFTSHIFT + 8, .state = 0 } },
++                            };
++
++                            write(r-&gt;connFd, t, sizeof(t));
++                            last_code[1] = code = KEY_TAB;
++                        }
++                        break;
++                    case 52: // Z
++                        if (alt_press) {
++                            last_code[1] = code = KEY_7;
++                        }
++                        break;
++                    case 53: // X
++                        if (alt_press) {
++                            last_code[1] = code = KEY_8;
++                        }
++                        break;
++                    case 54: // C
++                        if (alt_press) {
++                            last_code[1] = code = KEY_9;
++                        }
++                        break;
++                    case 55: // V
++                        if (alt_press) {
++                            return sendMySpecialKey(KEY_LEFTSHIFT, KEY_SLASH, key_down);
++                        }
++                        if (iso3_press) {
++                            return sendMySpecialKey(KEY_LEFTSHIFT, KEY_COMMA, key_down);
++                        }
++                        break;
++                    case 56: // B
++                        if (alt_press) {
++                            return sendMySpecialKey(KEY_LEFTSHIFT, KEY_1, key_down);
++                        }
++                        if (iso3_press) {
++                            return sendMySpecialKey(KEY_LEFTSHIFT, KEY_DOT, key_down);
++                        }
++                        break;
++                    case 57: // N
++                        if (alt_press) {
++                            last_code[1] = code = KEY_COMMA;
++                        }
++                        if (iso3_press) {
++                            if (key_down) {
++                                lorieEvent t[] = {
++                                    { .key = { .t = EVENT_KEY, .key = KEY_LEFTCTRL + 8, .state = 1 } },
++                                    { .key = { .t = EVENT_KEY, .key = KEY_LEFTALT + 8,  .state = 1 } },
++                                    { .key = { .t = EVENT_KEY, .key = KEY_G + 8,        .state = 1 } },
++                                };
++
++                                write(r-&gt;connFd, t, sizeof(t));
++                            }
++                            else {
++                                lorieEvent t[] = {
++                                    { .key = { .t = EVENT_KEY, .key = KEY_LEFTCTRL + 8, .state = 0 } },
++                                    { .key = { .t = EVENT_KEY, .key = KEY_LEFTALT + 8,  .state = 0 } },
++                                    { .key = { .t = EVENT_KEY, .key = KEY_G + 8,        .state = 0 } },
++                                };
++
++                                write(r-&gt;connFd, t, sizeof(t));
++                            }
++
++                            return true;
++                        }
++                        break;
++                    case 58: // M
++                        if (alt_press) {
++                            last_code[1] = code = KEY_DOT;
++                        }
++                        if (iso3_press) {
++                            last_code[1] = code = KEY_F9;
++                        }
++                        break;
++                    case 36: // Enter
++                        if (alt_press) {
++                            last_code[1] = code = KEY_ESC;
++                        }
++                        break;
++                    }
++
++                    //log(DEBUG, "Steward, %d, %d(%d), %d", last_code[0], last_code[1], code, key_down); 
+                     sendEvent(r, .key = { .t = EVENT_KEY, .key = (uint16_t) (code + 8), .state = key_down });
+                 }
+                 return true;
+</pre><br>
+
+<p>
+編譯步驟：
+</p>
+<pre>
+$ cd
+$ wget https://download.oracle.com/java/24/latest/jdk-24_linux-x64_bin.tar.gz
+$ tar xvf jdk-24_linux-x64_bin.tar.gz -C ~/
+$ export JAVA_HOME=~/jdk-24.0.1
+$ export CLASSPATH=.:$JAVA_HOME/lib/tools.jar:$JAVA_HOME/lib/dt.jar
+$ export PATH=$JAVA_HOME/bin:$PATH
+
+$ cd
+$ wget https://dl.google.com/dl/android/studio/ide-zips/2025.2.2.8/android-studio-2025.2.2.8-linux.tar.gz
+$ tar xvf android-studio-2025.2.2.8-linux.tar.gz
+$ cd android-studio
+$ wget https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+$ unzip commandlinetools-linux-11076708_latest.zip
+$ mv cmdline-tools/ latest
+$ mkdir cmdline-tools
+$ mv latest/ cmdline-tools/
+$ yes | ./cmdline-tools/latest/bin/sdkmanager --licenses
+$ export ANDROID_HOME=`pwd`/android-studio/
+
+$ cd
+$ git clone https://github.com/termux/termux-x11 
+$ cd termux-x11
+$ git checkout 1a7f6db
+$ git submodule update --init --recursive
+$ wget https://github.com/steward-fu/website/releases/download/titan2e/termux-x11_mod_key_commit-1a7f6db.diff
+$ git apply termux-x11_mod_key_commit-1a7f6db.diff
+$ ./gradlew build -x lint
+</pre>
+<p>
+P.S. 編譯後，安裝termux-x11-default-debug.apk即可<br><br>
+
+安裝後，修改如下設定：<br>
+</p>
+<pre>
+Settings =&gt; Accessibility =&gt; Termux:X11 KeyInterceptor =&gt; On
+Termux-X11 =&gt; Keyboard =&gt; Enforce char based input =&gt; On
+Termux-X11 =&gt; Keyboard =&gt; Prefer scancodes when possible =&gt; On
+</pre><br>
+
+<table>
+<tr><th>Titan2 Elite按鍵</th><th>Debian按鍵</th><th>MYALT</th><th>MYISO3</th></tr>
+<tr><td>alt</td><td>Shift</td><td></td><td></td></tr>
+<tr><td>sym</td><td>UP</td><td>PAGEUP</td><td>PAGEUP</td></tr>
+<tr><td>ShiftLeft</td><td>Ctrl</td><td></td><td></td></tr>
+<tr><td>HOME</td><td>MYALT</td><td></td><td></td></tr>
+<tr><td>BACK</td><td>MYISO3</td><td></td><td></td></tr>
+<tr><td>AppSwitch</td><td>LEFT</td><td>HOME</td><td>HOME</td></tr>
+<tr><td>fn</td><td>DOWN</td><td>PAGEDOWN</td><td>PAGEDOWN</td></tr>
+<tr><td>ShiftRight</td><td>RIGHT</td><td>END</td><td>END</td></tr>
+
+<tr><td>Q</td><td>q</td><td>0</td><td>^</td></tr>
+<tr><td>W</td><td>w</td><td>1</td><td>|</td></tr>
+<tr><td>E</td><td>e</td><td>2</td><td>&amp;</td></tr>
+<tr><td>R</td><td>r</td><td>3</td><td>$</td></tr>
+<tr><td>T</td><td>t</td><td>(</td><td>{</td></tr>
+<tr><td>Y</td><td>y</td><td>)</td><td>}</td></tr>
+<tr><td>U</td><td>u</td><td>_</td><td>=</td></tr>
+<tr><td>I</td><td>i</td><td>-</td><td>~</td></tr>
+<tr><td>O</td><td>o</td><td>+</td><td>\</td></tr>
+<tr><td>P</td><td>p</td><td>@</td><td>;</td></tr>
+
+<tr><td>A</td><td>a</td><td>*</td><td></td></tr>
+<tr><td>S</td><td>s</td><td>4</td><td></td></tr>
+<tr><td>D</td><td>d</td><td>5</td><td></td></tr>
+<tr><td>F</td><td>f</td><td>6</td><td></td></tr>
+<tr><td>G</td><td>g</td><td>/</td><td>[</td></tr>
+<tr><td>H</td><td>h</td><td>:</td><td>]</td></tr>
+<tr><td>J</td><td>j</td><td>#</td><td>%</td></tr>
+<tr><td>K</td><td>k</td><td>'</td><td>`</td></tr>
+<tr><td>L</td><td>l</td><td>"</td><td>Print</td></tr>
+<tr><td>Backspace</td><td>Backspace</td><td>Tab</td><td></td></tr>
+
+<tr><td>Z</td><td>z</td><td>7</td><td></td></tr>
+<tr><td>X</td><td>x</td><td>8</td><td></td></tr>
+<tr><td>C</td><td>c</td><td>9</td><td></td></tr>
+<tr><td>V</td><td>v</td><td>?</td><td>&lt;</td></tr>
+<tr><td>B</td><td>b</td><td>!</td><td>&gt;</td></tr>
+<tr><td>N</td><td>n</td><td>,</td><td>Ctrl+Alt+G</td></tr>
+<tr><td>M</td><td>m</td><td>.</td><td>F9</td></tr>
+<tr><td>Enter</td><td>Enter</td><td>Escape</td><td></td></tr>
+<tr><td>SPACE</td><td>SPACE</td><td></td><td></td></tr>
+</table>
+
+<!-- tail -->
+<br>
+</div>
+
+</div>
+</div>
+</body>
+</html>
