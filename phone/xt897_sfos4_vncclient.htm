@@ -1,0 +1,1221 @@
+﻿<!-- head
+ ____________________________________________________________
+|                                                            |
+|    DESIGN + Pat Heard { http://fullahead.org }             |
+|      DATE + 2006.09.12                                     |
+| COPYRIGHT + Free use if this notice is kept in place.      |
+|____________________________________________________________|
+-->
+
+<head>
+<title>司徒的教學網站</title>
+<meta http-equiv="content-type" content="text/html; charset=UTF-8" />
+<meta http-equiv="content-type" content="application/xhtml+xml; charset=UTF-8" />
+<meta name="author" content="fullahead.org" />
+<meta name="keywords" content="XHTML, CSS, template, FullAhead" />
+<meta name="description" content="A valid, XHTML 1.0 template" />
+<meta name="robots" content="index, follow, noarchive" />
+<meta name="googlebot" content="noarchive" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, minimum-scale=0.1, maximum-scale=10.0" />
+
+<link rel="shortcut icon" href="../website.ico" />
+<link rel="stylesheet" type="text/css" href="../styles/shCore.css" />
+<link rel="stylesheet" type="text/css" href="../styles/shThemeDefault.css" />
+<link rel="stylesheet" type="text/css" href="../css/html.css" media="screen" />
+<link rel="stylesheet" type="text/css" href="../css/layout.css" media="screen" />
+
+<script type="text/javascript" src="../scripts/shCore.js"></script>
+<script type="text/javascript" src="../scripts/shBrushAppleScript.js"></script>
+<script type="text/javascript" src="../scripts/shBrushAS3.js"></script>
+<script type="text/javascript" src="../scripts/shBrushAsm.js"></script>
+<script type="text/javascript" src="../scripts/shBrushBash.js"></script>
+<script type="text/javascript" src="../scripts/shBrushColdFusion.js"></script>
+<script type="text/javascript" src="../scripts/shBrushCpp.js"></script>
+<script type="text/javascript" src="../scripts/shBrushD.js"></script>
+<script type="text/javascript" src="../scripts/shBrushCSharp.js"></script>
+<script type="text/javascript" src="../scripts/shBrushCss.js"></script>
+<script type="text/javascript" src="../scripts/shBrushDiff.js"></script>
+<script type="text/javascript" src="../scripts/shBrushErlang.js"></script>
+<script type="text/javascript" src="../scripts/shBrushGolang.js"></script>
+<script type="text/javascript" src="../scripts/shBrushGroovy.js"></script>
+<script type="text/javascript" src="../scripts/shBrushInf.js"></script>
+<script type="text/javascript" src="../scripts/shBrushJavaFX.js"></script>
+<script type="text/javascript" src="../scripts/shBrushJava.js"></script>
+<script type="text/javascript" src="../scripts/shBrushJScript.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPas.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPerl.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPhp.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPlain.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPowerShell.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPython.js"></script>
+<script type="text/javascript" src="../scripts/shBrushRuby.js"></script>
+<script type="text/javascript" src="../scripts/shBrushRust.js"></script>
+<script type="text/javascript" src="../scripts/shBrushSass.js"></script>
+<script type="text/javascript" src="../scripts/shBrushScad.js"></script>
+<script type="text/javascript" src="../scripts/shBrushBasic.js"></script>
+<script type="text/javascript" src="../scripts/shBrushVerilog.js"></script>
+<script type="text/javascript" src="../scripts/shBrushScala.js"></script>
+<script type="text/javascript" src="../scripts/shBrushSql.js"></script>
+<script type="text/javascript" src="../scripts/shBrushXml.js"></script>
+<script type="text/javascript" src="../scripts/shBrushFortran.js"></script>
+
+<script type="text/javascript">SyntaxHighlighter.all();</script>
+</head>
+
+<body>
+<div id="wrapper">
+<div id="content">
+
+<div id="header">
+<a href="https://steward-fu.github.io/website/index.htm"><h1><span class="big darkBrown">S</span>teward</h1></a>
+<h2><span class="highlight">分享是一種喜悅、更是一種幸福</span></h2>
+</div>
+
+<div id="page">
+
+<!-- body -->
+<h3><a href="../phone.htm">手機</a> - Motorola XT897 - Sailfish OS 4.4.0.68 - <b>VNCClient</b></h3>
+<hr size="1"><br>
+<pre>
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+#include &lt;unistd.h&gt;
+#include &lt;fcntl.h&gt;
+#include &lt;time.h&gt;
+#include &lt;sys/mman.h&gt;
+#include &lt;linux/input.h&gt;
+
+#include &lt;wayland-server.h&gt;
+#include &lt;wayland-client.h&gt;
+#include &lt;wayland-client-protocol.h&gt;
+#include &lt;wayland-egl.h&gt;
+  
+#include &lt;EGL/egl.h&gt;
+#include &lt;EGL/eglplatform.h&gt;
+#include &lt;GLES2/gl2.h&gt;
+  
+#include &lt;signal.h&gt;
+#include &lt;rfb/rfbclient.h&gt;
+
+#define DEBUG       0
+#define MAX_FB      2
+
+#define LCD_W       540
+#define LCD_H       960
+#define SCREEN_W    960
+#define SCREEN_H    540
+
+#define TP_PATH     "/dev/input/event7"
+#define KEY_PATH    "/dev/input/event1"
+#define PWR_PATH    "/dev/input/event3"
+
+#if DEBUG
+    #define debug(...) printf("[VNC] "__VA_ARGS__)
+#else
+    #define debug(...) (void)0
+#endif
+
+typedef struct {
+    int x;
+    int y;
+    int pressure;
+} touch_data;
+
+typedef enum {
+    FILTER_PIXEL = 0,
+    FILTER_BLUR
+} sfos_filter_t;
+
+typedef struct {
+    struct wl_shell *shell;
+    struct wl_region *region;
+    struct wl_display *display;
+    struct wl_surface *surface;
+    struct wl_registry *registry;
+    struct wl_egl_window *window;
+    struct wl_compositor *compositor;
+    struct wl_shell_surface *shell_surface;
+
+    struct {
+        EGLConfig config;
+        EGLContext context;
+        EGLDisplay display;
+        EGLSurface surface;
+
+        GLuint tex;
+        GLuint vert_shader;
+        GLuint frag_shader;
+        GLuint prog_obj;
+
+        GLint pos;
+        GLint coord;
+        GLint sampler;
+    } egl;
+    
+    struct {
+        int w;
+        int h;
+        int bpp;
+        int size;
+    } info;
+
+    struct {
+        int running;
+        pthread_t id[2];
+    } thread;
+
+    int init;
+    int flip;
+    int ready;
+
+    uint8_t *data;
+    uint32_t *pixels[MAX_FB];
+} wayland;
+
+typedef struct {
+    int alt;
+    int ctrl;
+    int shift;
+    struct {
+        int up;
+        int down;
+        int left;
+        int right;
+        int press;
+    } mouse;
+} myevent;
+
+static int running = 0;
+static myevent evt = { 0 };
+static wayland wl = { 0 };
+static rfbClient *cl = NULL;
+static sfos_filter_t filter = 0;
+static touch_data tp[10] = { 0 };
+
+EGLint surf_cfg[] = {
+    EGL_SURFACE_TYPE,
+    EGL_WINDOW_BIT,
+    EGL_RENDERABLE_TYPE,
+    EGL_OPENGL_ES2_BIT,
+    EGL_RED_SIZE,   8,
+    EGL_GREEN_SIZE, 8,
+    EGL_BLUE_SIZE,  8,
+    EGL_ALPHA_SIZE, 8,
+    EGL_NONE
+};
+
+EGLint ctx_cfg[] = {
+    EGL_CONTEXT_CLIENT_VERSION, 2,
+    EGL_NONE
+};
+
+GLfloat fb_vertices[] = {
+   -1.0f,  1.0f, 0.0f, 0.0f,  0.0f,
+   -1.0f, -1.0f, 0.0f, 0.0f,  1.0f,
+    1.0f, -1.0f, 0.0f, 1.0f,  1.0f,
+    1.0f,  1.0f, 0.0f, 1.0f,  0.0f
+};
+
+GLushort indices[] = {
+    0, 1, 2, 0, 2, 3
+};
+
+static const char *def_vert_src =
+"   attribute vec4 vert_tex_pos;                                            \n"
+"   attribute vec2 vert_tex_coord;                                          \n"
+"   varying vec2 frag_tex_coord;                                            \n"
+
+"   void main()                                                             \n"
+"   {                                                                       \n"
+"       gl_Position = vec4(vert_tex_pos.y, -vert_tex_pos.x,                 \n"
+"                          vert_tex_pos.z,  vert_tex_pos.w);                \n"
+"       frag_tex_coord = vert_tex_coord;                                    \n"
+"}                                                                          \n";
+
+static const char *def_frag_src =
+"   precision highp float;                                                  \n"
+
+"   varying vec2 frag_tex_coord;                                            \n"
+"   uniform vec4 frag_screen;                                               \n"
+"   uniform sampler2D frag_tex_sampler;                                     \n"
+
+"   void main()                                                             \n"
+"   {                                                                       \n"
+"       vec3 tex = texture2D(frag_tex_sampler, frag_tex_coord).bgr;         \n"
+"       gl_FragColor = vec4(tex, 1.0);                                      \n"
+"   }                                                                       \n";
+
+static uint32_t get_tick(void)
+{
+    struct timespec ts = { 0 };
+    unsigned tick = 0;
+
+    clock_gettime(CLOCK_REALTIME, &amp;ts);
+    tick = ts.tv_nsec / 1000000;
+    tick += ts.tv_sec * 1000;
+    return tick;
+}
+
+static void cb_handle(void* dat, struct wl_registry* reg, uint32_t id, const char* intf, uint32_t ver)
+{
+    if (strcmp(intf, "wl_compositor") == 0) {
+        wl.compositor = wl_registry_bind(reg, id, &amp;wl_compositor_interface, 1);
+    }
+    else if (strcmp(intf, "wl_shell") == 0) {
+        wl.shell = wl_registry_bind(reg, id, &amp;wl_shell_interface, 1);
+    }
+}
+
+static void cb_remove(void* dat, struct wl_registry* reg, uint32_t id)
+{
+}
+
+static struct wl_registry_listener cb_global = {
+    .global = cb_handle,
+    .global_remove = cb_remove
+};
+
+static void* display_handler(void* pParam)
+{
+    debug("%s++\n", __func__);
+
+    while (wl.thread.running) {
+        if (wl.init &amp;&amp; wl.ready) {
+            wl_display_dispatch(wl.display);
+        }
+        else {
+            usleep(1000);
+        }
+    }
+
+    debug("%s--\n", __func__);
+    return NULL;
+}
+
+static int send_tp_event_by_offset(int addx, int addy)
+{
+    tp[0].x += addx;
+    tp[0].y += addy;
+
+    if (tp[0].x &lt; 0) {
+        tp[0].x = 0;
+    }
+    if (tp[0].x &gt;= SCREEN_W) {
+        tp[0].x = SCREEN_W - 1;
+    }
+
+    if (tp[0].y &lt; 0) {
+        tp[0].y = 0;
+    }
+    if (tp[0].y &gt;= SCREEN_H) {
+        tp[0].y = SCREEN_H - 1;
+    }
+
+    SendPointerEvent(cl, tp[0].x, tp[0].y, evt.mouse.press ? rfbButton1Mask : 0);
+    return 0;
+}
+
+static rfbKeySym key2rfbKeySym(int key, int val)
+{
+    switch (key) {
+    case KEY_1:
+        if (evt.shift) {
+            return XK_exclam;
+        }
+
+        if (evt.alt) {
+            SendKeyEvent(cl, XK_Alt_L, 0);
+            return XK_bar;
+        }
+
+        if (evt.ctrl) {
+            SendKeyEvent(cl, XK_Control_L, 0);
+            return XK_F1;
+        }
+
+        return XK_KP_1;
+    case KEY_2:
+        if (evt.shift) {
+            return XK_at;
+        }
+
+        if (evt.ctrl) {
+            SendKeyEvent(cl, XK_Control_L, 0);
+            return XK_F2;
+        }
+
+        return XK_KP_2;
+    case KEY_3:
+        if (evt.shift) {
+            return XK_numbersign;
+        }
+
+        if (evt.ctrl) {
+            SendKeyEvent(cl, XK_Control_L, 0);
+            return XK_F3;
+        }
+
+        return XK_KP_3;
+    case KEY_4:
+        if (evt.shift) {
+            return XK_dollar;
+        }
+
+        if (evt.ctrl) {
+            SendKeyEvent(cl, XK_Control_L, 0);
+            return XK_F4;
+        }
+
+        return XK_KP_4;
+    case KEY_5:
+        if (evt.shift) {
+            return XK_percent;
+        }
+
+        if (evt.ctrl) {
+            SendKeyEvent(cl, XK_Control_L, 0);
+            return XK_F5;
+        }
+
+        return XK_KP_5;
+    case KEY_6:
+        if (evt.shift) {
+            return XK_asciicircum;
+        }
+
+        if (evt.ctrl) {
+            SendKeyEvent(cl, XK_Control_L, 0);
+            return XK_F6;
+        }
+
+        return XK_KP_6;
+    case KEY_7:
+        if (evt.shift) {
+            return XK_ampersand;
+        }
+
+        if (evt.ctrl) {
+            SendKeyEvent(cl, XK_Control_L, 0);
+            return XK_F7;
+        }
+
+        return XK_KP_7;
+    case KEY_8:
+        if (evt.shift) {
+            return XK_asterisk;
+        }
+
+        if (evt.ctrl) {
+            SendKeyEvent(cl, XK_Control_L, 0);
+            return XK_F8;
+        }
+
+        return XK_KP_8;
+    case KEY_9:
+        if (evt.shift) {
+            return XK_parenleft;
+        }
+
+        if (evt.alt) {
+            SendKeyEvent(cl, XK_Alt_L, 0);
+            return XK_braceleft;
+        }
+
+        if (evt.ctrl) {
+            SendKeyEvent(cl, XK_Control_L, 0);
+            return XK_F9;
+        }
+
+        return XK_KP_9;
+    case KEY_0:
+        if (evt.shift) {
+            return XK_parenright;
+        }
+
+        if (evt.alt) {
+            SendKeyEvent(cl, XK_Alt_L, 0);
+            return XK_braceright;
+        }
+
+        if (evt.ctrl) {
+            SendKeyEvent(cl, XK_Control_L, 0);
+            return XK_F10;
+        }
+
+        return XK_KP_0;
+    case KEY_A:
+        return evt.shift ? XK_A : XK_a;
+    case KEY_B:
+        return evt.shift ? XK_B : XK_b;
+    case KEY_C:
+        return evt.shift ? XK_C : XK_c;
+    case KEY_D:
+        return evt.shift ? XK_D : XK_d;
+    case KEY_E:
+        return evt.shift ? XK_E : XK_e;
+    case KEY_F:
+        return evt.shift ? XK_F : XK_f;
+    case KEY_G:
+        return evt.shift ? XK_G : XK_g;
+    case KEY_H:
+        return evt.shift ? XK_H : XK_h;
+    case KEY_I:
+        if (evt.ctrl &amp;&amp; val) {
+            SendKeyEvent(cl, XK_Control_L, 0);
+
+            SendPointerEvent(cl, tp[0].x, tp[0].y, rfbButton4Mask);
+            SendPointerEvent(cl, tp[0].x, tp[0].y, 0);
+            return 0;
+        }
+        return evt.shift ? XK_I : XK_i;
+    case KEY_J:
+        if (evt.ctrl &amp;&amp; val) {
+            SendKeyEvent(cl, XK_Control_L, 0);
+
+            evt.mouse.press ^= 1;
+            send_tp_event_by_offset(0, 0);
+            return 0;
+        }
+        return evt.shift ? XK_J : XK_j;
+    case KEY_K:
+        if (evt.shift) {
+            return XK_K;
+        }
+
+        if (evt.ctrl) {
+            SendKeyEvent(cl, XK_Control_L, 0);
+
+            evt.mouse.press = val;
+            send_tp_event_by_offset(0, 0);
+            return 0;
+        }
+        return XK_k;
+    case KEY_L:
+        if (evt.shift) {
+            return XK_L;
+        }
+
+        if (evt.ctrl) {
+            SendKeyEvent(cl, XK_Control_L, 0);
+            SendPointerEvent(cl, tp[0].x, tp[0].y, val ? rfbButton3Mask : 0);
+            return 0;
+        }
+        return XK_l;
+    case KEY_M:
+        if (evt.ctrl &amp;&amp; val) {
+            SendKeyEvent(cl, XK_Control_L, 0);
+
+            SendPointerEvent(cl, tp[0].x, tp[0].y, rfbButton5Mask);
+            SendPointerEvent(cl, tp[0].x, tp[0].y, 0);
+            return 0;
+        }
+        return evt.shift ? XK_M : XK_m;
+    case KEY_N:
+        return evt.shift ? XK_N : XK_n;
+    case KEY_O:
+        if (evt.shift) {
+            return XK_O;
+        }
+
+        if (evt.alt) {
+            SendKeyEvent(cl, XK_Alt_L, 0);
+            return XK_bracketleft;
+        }
+
+        return XK_o;
+    case KEY_P:
+        if (evt.shift) {
+            return XK_P;
+        }
+
+        if (evt.alt) {
+            SendKeyEvent(cl, XK_Alt_L, 0);
+            return XK_bracketright;
+        }
+
+        return XK_p;
+    case KEY_Q:
+        return evt.shift ? XK_Q : XK_q;
+    case KEY_R:
+        return evt.shift ? XK_R : XK_r;
+    case KEY_S:
+        return evt.shift ? XK_S : XK_s;
+    case KEY_T:
+        return evt.shift ? XK_T : XK_t;
+    case KEY_U:
+        return evt.shift ? XK_U : XK_u;
+    case KEY_V:
+        return evt.shift ? XK_V : XK_v;
+    case KEY_W:
+        return evt.shift ? XK_W : XK_w;
+    case KEY_X:
+        return evt.shift ? XK_X : XK_x;
+    case KEY_Y:
+        return evt.shift ? XK_Y : XK_y;
+    case KEY_Z:
+        return evt.shift ? XK_Z : XK_z;
+    case KEY_UP:
+        if (evt.ctrl &amp;&amp; evt.shift) {
+            SendKeyEvent(cl, XK_Shift_L, 0);
+            SendKeyEvent(cl, XK_Control_L, 0);
+            return XK_Page_Up;
+        }
+        if (evt.ctrl) {
+            evt.mouse.up ^= 1;
+            SendKeyEvent(cl, XK_Control_L, 0);
+            return 0;
+        }
+        return XK_Up;
+    case KEY_DOWN:
+        if (evt.ctrl &amp;&amp; evt.shift) {
+            SendKeyEvent(cl, XK_Shift_L, 0);
+            SendKeyEvent(cl, XK_Control_L, 0);
+            return XK_Page_Down;
+
+        }
+        if (evt.ctrl) {
+            evt.mouse.down ^= 1;
+            SendKeyEvent(cl, XK_Control_L, 0);
+            return 0;
+        }
+        return XK_Down;
+    case KEY_RIGHT:
+        if (evt.ctrl &amp;&amp; evt.shift) {
+            SendKeyEvent(cl, XK_Shift_L, 0);
+            SendKeyEvent(cl, XK_Control_L, 0);
+            return XK_End;
+        }
+        if (evt.ctrl) {
+            evt.mouse.right ^= 1;
+            SendKeyEvent(cl, XK_Control_L, 0);
+            return 0;
+        }
+
+        return XK_Right;
+    case KEY_LEFT:
+        if (evt.ctrl &amp;&amp; evt.shift) {
+            SendKeyEvent(cl, XK_Shift_L, 0);
+            SendKeyEvent(cl, XK_Control_L, 0);
+            return XK_Home;
+        }
+        if (evt.ctrl) {
+            evt.mouse.left ^= 1;
+            SendKeyEvent(cl, XK_Control_L, 0);
+            return 0;
+        }
+
+        return XK_Left;
+    case KEY_CAMERA:
+        return XK_Print;
+    case KEY_ENTER:
+        if (evt.shift) {
+            SendKeyEvent(cl, XK_Shift_L, 0);
+            return XK_Escape;
+        }
+
+        if (evt.alt) {
+            SendKeyEvent(cl, XK_Alt_L, 0);
+            return XK_Print;
+        }
+
+        return XK_KP_Enter;
+    case KEY_BACKSPACE:
+        return XK_BackSpace;
+    case KEY_TAB:
+        return XK_Tab;
+    case KEY_COMMA:
+        if (evt.shift) {
+            return XK_semicolon;
+        }
+
+        if (evt.alt) {
+            SendKeyEvent(cl, XK_Alt_L, 0);
+            return XK_less;
+        }
+
+        return XK_comma;
+
+    case KEY_DOT:
+        if (evt.shift) {
+            return XK_colon;
+        }
+
+        if (evt.alt) {
+            SendKeyEvent(cl, XK_Alt_L, 0);
+            return XK_greater;
+        }
+
+        return XK_period;
+
+    case KEY_SPACE:
+        return XK_space;
+    case KEY_GRAVE:
+    case KEY_APOSTROPHE:
+        return evt.shift ? XK_quotedbl : XK_apostrophe;
+    case KEY_MINUS:
+        if (evt.shift) {
+            return XK_underscore;
+        }
+
+        if (evt.alt) {
+            SendKeyEvent(cl, XK_Alt_L, 0);
+            return XK_asciitilde;
+        }
+
+        return XK_minus;
+    case KEY_EQUAL:
+        return evt.shift ? XK_plus : XK_equal;
+    case KEY_SLASH:
+        if (evt.shift) {
+            return XK_question;
+        }
+
+        if (evt.alt) {
+            SendKeyEvent(cl, XK_Alt_L, 0);
+            return XK_backslash;
+        }
+
+        return XK_slash;
+    case KEY_LEFTSHIFT:
+        evt.ctrl = val;
+        return XK_Control_L;
+    case KEY_LEFTALT:
+    case KEY_RIGHTALT:
+        evt.alt = val;
+        return XK_Alt_L;
+    case KEY_LEFTCTRL:
+    case KEY_RIGHTCTRL:
+    case KEY_CAPSLOCK:
+        evt.shift = val;
+        return XK_Shift_L;
+    case KEY_DELETE:
+        return XK_Delete;
+    case KEY_SEMICOLON:
+        return evt.shift ? XK_colon : XK_semicolon;
+    case KEY_BACKSLASH:
+        return evt.shift ? XK_bar : XK_backslash;
+    case KEY_LEFTBRACE:
+        return evt.shift ? XK_braceleft : XK_bracketleft;
+    case KEY_RIGHTBRACE:
+        return evt.shift ? XK_braceright : XK_bracketright;
+    case KEY_ESC:
+        return XK_Escape;
+    }
+
+    return 0;
+}
+
+static void* input_handler(void* pParam)
+{
+    uint32_t stime = 0;
+
+    int tp_id = 0;
+    int tp_valid = 0;
+    int key_val = 0;
+    int key_code = 0;
+    int key_stage = 0;
+    int fd[3] = { -1, -1, -1 };
+    struct input_event ev = { 0 };
+    const char *tp_path = TP_PATH;
+    const char *key_path = KEY_PATH;
+    const char *pwr_path = PWR_PATH;
+
+    float tp_max_x = 1000.0;
+    float tp_max_y = 1000.0;
+
+    debug("%s++\n", __func__);
+
+    fd[0] = open(key_path, O_RDONLY);
+    if (fd[0] &lt; 0) {
+        debug("%s, failed to open %s\n", __func__, key_path);
+        return NULL;
+    }
+
+    fd[1] = open(tp_path, O_RDONLY);
+    if (fd[1] &lt; 0) {
+        debug("%s, failed to open %s\n", __func__, tp_path);
+        return NULL;
+    }
+
+    fd[2] = open(pwr_path, O_RDONLY);
+    if (fd[2] &lt; 0) {
+        debug("%s, failed to open %s\n", __func__, pwr_path);
+        return NULL;
+    }
+
+    fcntl(fd[0], F_SETFL, O_NONBLOCK);
+    fcntl(fd[1], F_SETFL, O_NONBLOCK);
+    fcntl(fd[2], F_SETFL, O_NONBLOCK);
+
+    stime = get_tick();
+    while (wl.thread.running) {
+        if (read(fd[0], &amp;ev, sizeof(struct input_event)) &gt; 0) {
+            debug("Key, code:%d, value:%d\n", ev.code, ev.value);
+
+            if (ev.type == EV_KEY) {
+                key_code = key2rfbKeySym(ev.code, ev.value);
+                if (key_code &gt; 0) {
+                    key_stage = 0;
+                    key_val = !!ev.value;
+                    stime = get_tick();
+
+                    SendKeyEvent(cl, key_code, key_val);
+                }
+            }
+        }
+
+        if (read(fd[1], &amp;ev, sizeof(struct input_event)) &gt; 0) {
+            debug("Touch, type:%d, code:%d, value:%d\n", ev.type, ev.code, ev.value);
+
+            if (ev.type == EV_ABS) {
+                if (ev.code == ABS_MT_TRACKING_ID) {
+                    tp_valid = 1;
+                    tp_id = ev.value;
+                }
+                else if (ev.code == ABS_MT_POSITION_X) {
+                    tp_valid = 1;
+                    tp[tp_id].y = SCREEN_H - (((float)ev.value / tp_max_y) * SCREEN_H);
+                }
+                else if (ev.code == ABS_MT_POSITION_Y) {
+                    tp_valid = 1;
+                    tp[tp_id].x = ((float)ev.value / tp_max_x) * SCREEN_W;
+                }
+                else if (ev.code == ABS_MT_PRESSURE) {
+                    tp_valid = 1;
+                    tp[tp_id].pressure = ev.value;
+                }
+            }
+            else if (ev.type == EV_SYN) {
+                if ((ev.code == ABS_Z) &amp;&amp; (ev.value == 0)) {
+                    if (tp_valid) {
+                        tp_valid = 0;
+                        SendPointerEvent(cl, tp[0].x, tp[0].y, !evt.alt ? rfbButton1Mask : 0);
+
+                        debug(
+                            "Touch ID=%d, X=%d, Y=%d, Pressure=%d\n",
+                            tp_id,
+                            tp[tp_id].x,
+                            tp[tp_id].y,
+                            tp[tp_id].pressure
+                        );
+                    }
+                    else {
+                        evt.mouse.press = 0;
+                        SendPointerEvent(cl, tp[0].x, tp[0].y, 0);
+                    }
+                }
+            }
+        }
+
+        if (read(fd[2], &amp;ev, sizeof(struct input_event)) &gt; 0) {
+            debug("Pwr, code:%d, value:%d\n", ev.code, ev.value);
+
+            if (ev.type == EV_KEY) {
+                if (ev.code == KEY_POWER) {
+                    debug("shutdown by power key\n");
+                    running = 0;
+                    exit(-1);
+                }
+            }
+        }
+
+
+        if ((key_code &gt; 0) &amp;&amp; (key_val &gt; 0)) {
+            const int KEY_REPEAT_LONG = 500;
+            const int KEY_REPEAT_SHORT = 50;
+
+            switch (key_stage) {
+            case 0:
+                if ((get_tick() - stime) &gt; KEY_REPEAT_LONG) {
+                    SendKeyEvent(cl, key_code, key_val);
+
+                    key_stage = 1;
+                    stime = get_tick();
+                }
+                break;
+            case 1:
+                if ((get_tick() - stime) &gt; KEY_REPEAT_SHORT) {
+                    SendKeyEvent(cl, key_code, key_val);
+
+                    stime = get_tick();
+                }
+                break;
+            }
+        }
+
+        const int MOUSE_DELAY = 6000;
+        if (evt.mouse.up) {
+            send_tp_event_by_offset(0, -1);
+            usleep(MOUSE_DELAY);
+        }
+        if (evt.mouse.down) {
+            send_tp_event_by_offset(0, 1);
+            usleep(MOUSE_DELAY);
+        }
+        if (evt.mouse.left) {
+            send_tp_event_by_offset(-1, 0);
+            usleep(MOUSE_DELAY);
+        }
+        if (evt.mouse.right) {
+            send_tp_event_by_offset(1, 0);
+            usleep(MOUSE_DELAY);
+        }
+
+        usleep(1000);
+    }
+    close(fd[0]);
+    close(fd[1]);
+    close(fd[2]);
+
+    debug("%s--\n", __func__);
+    return NULL;
+}
+
+static void cb_ping(void* dat, struct wl_shell_surface* shell_surf, uint32_t serial)
+{
+    wl_shell_surface_pong(shell_surf, serial);
+}
+
+static void cb_configure(void* dat, struct wl_shell_surface* shell_surf, uint32_t edges, int32_t w, int32_t h)
+{
+}
+
+static void cb_popup_done(void* dat, struct wl_shell_surface* shell_surf)
+{
+}
+
+static const struct wl_shell_surface_listener cb_shell_surf = {
+    cb_ping,
+    cb_configure,
+    cb_popup_done
+};
+
+void egl_free(void)
+{
+    wl.init = 0;
+    wl.ready = 0;
+    eglDestroySurface(wl.egl.display, wl.egl.surface);
+    eglDestroyContext(wl.egl.display, wl.egl.context);
+    wl_egl_window_destroy(wl.window);
+    eglTerminate(wl.egl.display);
+
+    glDeleteShader(wl.egl.vert_shader);
+    glDeleteShader(wl.egl.frag_shader);
+    glDeleteProgram(wl.egl.prog_obj);
+}
+
+void wl_free(void)
+{
+    wl.init = 0;
+    wl.ready = 0;
+    wl_shell_surface_destroy(wl.shell_surface);
+    wl_shell_destroy(wl.shell);
+    wl_surface_destroy(wl.surface);
+    wl_compositor_destroy(wl.compositor);
+    wl_registry_destroy(wl.registry);
+    wl_display_disconnect(wl.display);
+
+    free(wl.data);
+    wl.data = NULL;
+}
+
+void wl_create(void)
+{
+    wl.display = wl_display_connect(NULL);
+    wl.registry = wl_display_get_registry(wl.display);
+
+    wl_registry_add_listener(wl.registry, &amp;cb_global, NULL);
+    wl_display_dispatch(wl.display);
+    wl_display_roundtrip(wl.display);
+
+    wl.surface = wl_compositor_create_surface(wl.compositor);
+    wl.shell_surface = wl_shell_get_shell_surface(wl.shell, wl.surface);
+    wl_shell_surface_set_toplevel(wl.shell_surface);
+    wl_shell_surface_add_listener(wl.shell_surface, &amp;cb_shell_surf, NULL);
+    
+    wl.region = wl_compositor_create_region(wl.compositor);
+    wl_region_add(wl.region, 0, 0, LCD_W, LCD_H);
+    wl_surface_set_opaque_region(wl.surface, wl.region);
+    wl.window = wl_egl_window_create(wl.surface, LCD_W, LCD_H);
+
+    debug("%s, wl.display=%p\n", __func__, wl.display);
+    debug("%s, wl.registry=%p\n", __func__, wl.registry);
+    debug("%s, wl.surface=%p\n", __func__, wl.surface);
+    debug("%s, wl.shell=%p\n", __func__, wl.shell);
+    debug("%s, wl.shell_surface=%p\n", __func__, wl.shell_surface);
+    debug("%s, wl.region=%p\n", __func__, wl.region);
+
+    wl.data = malloc(LCD_W * LCD_H * sizeof(uint32_t) * 2);
+    memset(wl.data, 0, LCD_W * LCD_H * sizeof(uint32_t) * 2);
+}
+
+void egl_create(void)
+{
+    EGLint cnt = 0;
+    EGLint major = 0;
+    EGLint minor = 0;
+    EGLConfig cfg = 0;
+
+    wl.egl.display = eglGetDisplay((EGLNativeDisplayType)wl.display);
+    eglInitialize(wl.egl.display, &amp;major, &amp;minor);
+    eglGetConfigs(wl.egl.display, NULL, 0, &amp;cnt);
+    eglChooseConfig(wl.egl.display, surf_cfg, &amp;cfg, 1, &amp;cnt);
+    wl.egl.surface = eglCreateWindowSurface(wl.egl.display, cfg, wl.window, NULL);
+    wl.egl.context = eglCreateContext(wl.egl.display, cfg, EGL_NO_CONTEXT, ctx_cfg);
+    eglMakeCurrent(wl.egl.display, wl.egl.surface, wl.egl.surface, wl.egl.context);
+
+    debug("%s, egl_display=%p\n", __func__, wl.egl.display);
+    debug("%s, egl_window=%p\n", __func__, wl.window);
+    debug("%s, egl_surface=%p\n", __func__, wl.egl.surface);
+    debug("%s, egl_context=%p\n", __func__, wl.egl.context);
+
+    wl.egl.vert_shader = glCreateShader(GL_VERTEX_SHADER);
+    glShaderSource(wl.egl.vert_shader, 1, &amp;def_vert_src, NULL);
+    glCompileShader(wl.egl.vert_shader);
+
+    GLint compiled = 0;
+    glGetShaderiv(wl.egl.vert_shader, GL_COMPILE_STATUS, &amp;compiled);
+    if (!compiled) {
+        GLint len = 0;
+        glGetShaderiv(wl.egl.vert_shader, GL_INFO_LOG_LENGTH, &amp;len);
+        if (len &gt; 1) {
+            char* info = malloc(sizeof(char) * len);
+            glGetShaderInfoLog(wl.egl.vert_shader, len, NULL, info);
+            debug("%s, failed to compile vert_shader: %s\n", __func__, info);
+            free(info);
+        }
+    }
+
+    wl.egl.frag_shader = glCreateShader(GL_FRAGMENT_SHADER);
+    glShaderSource(wl.egl.frag_shader, 1, &amp;def_frag_src, NULL);
+    glCompileShader(wl.egl.frag_shader);
+    
+    glGetShaderiv(wl.egl.frag_shader, GL_COMPILE_STATUS, &amp;compiled);
+    if (!compiled) {
+        GLint len = 0;
+        glGetShaderiv(wl.egl.frag_shader, GL_INFO_LOG_LENGTH, &amp;len);
+        if (len &gt; 1) {
+            char* info = malloc(sizeof(char) * len);
+            glGetShaderInfoLog(wl.egl.frag_shader, len, NULL, info);
+            debug("%s, failed to compile frag_Shader: %s\n", __func__, info);
+            free(info);
+        }
+    }
+
+    wl.egl.prog_obj = glCreateProgram();
+    glAttachShader(wl.egl.prog_obj, wl.egl.vert_shader);
+    glAttachShader(wl.egl.prog_obj, wl.egl.frag_shader);
+    glLinkProgram(wl.egl.prog_obj);
+    glUseProgram(wl.egl.prog_obj);
+
+    wl.egl.pos = glGetAttribLocation(wl.egl.prog_obj, "vert_tex_pos");
+    wl.egl.coord = glGetAttribLocation(wl.egl.prog_obj, "vert_tex_coord");
+    wl.egl.sampler = glGetUniformLocation(wl.egl.prog_obj, "frag_tex_sampler");
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+
+    glGenTextures(1, &amp;wl.egl.tex);
+    glBindTexture(GL_TEXTURE_2D, wl.egl.tex);
+
+    if (filter == FILTER_PIXEL) {
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    }
+    else {
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    }
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+
+    glViewport(0, 0, LCD_W, LCD_H);
+    glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+    glClear(GL_COLOR_BUFFER_BIT);
+    glVertexAttribPointer(wl.egl.pos, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(GLfloat), fb_vertices);
+    glVertexAttribPointer(wl.egl.coord, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(GLfloat), &amp;fb_vertices[3]);
+    glEnableVertexAttribArray(wl.egl.pos);
+    glEnableVertexAttribArray(wl.egl.coord);
+    glActiveTexture(GL_TEXTURE0);
+    glUniform1i(wl.egl.sampler, 0);
+
+    debug("%s, texture=0x%x\n", __func__, wl.egl.tex);
+    debug("%s, sampler=0x%x\n", __func__, wl.egl.sampler);
+    debug("%s, position=0x%x\n", __func__, wl.egl.pos);
+    debug("%s, coord=0x%x\n", __func__, wl.egl.coord);
+}
+
+static void* draw_handler(void* pParam)
+{
+    debug("%s++\n", __func__);
+    return NULL;
+}
+
+static rfbBool vnc_resize(rfbClient *client)
+{
+    debug("%s()\n", __func__);
+    client-&gt;width = SCREEN_W;
+    client-&gt;height = SCREEN_H;
+    client-&gt;frameBuffer = (uint8_t *)wl.pixels[0];
+    client-&gt;format.bitsPerPixel = 32;
+    client-&gt;format.redShift = 16;
+    client-&gt;format.greenShift = 8;
+    client-&gt;format.blueShift = 0;
+    client-&gt;format.redMax = 255;
+    client-&gt;format.greenMax = 255;
+    client-&gt;format.blueMax = 255;
+    SetFormatAndEncodings(client);
+
+    return TRUE;
+}
+
+static void vnc_update(rfbClient *cl, int x, int y, int w, int h)
+{
+    wl.flip = 1;
+}
+
+static void vnc_cleanup(rfbClient *cl)
+{
+    if (cl) {
+        rfbClientCleanup(cl);
+    }
+}
+
+char* vnc_password(rfbClient *client)
+{
+    debug("%s()\n", __func__);
+
+    return strdup("xxxxxxxx");
+}
+
+int main(int argc, char *argv[])
+{
+    int r = 0;
+    int init = 0;
+
+    debug("%s\n", __func__);
+
+    if (argc != 2) {
+        printf("Usage:\n  %s ip:port\n", argv[0]);
+        return -1;
+    }
+
+    wl_create();
+    egl_create();
+
+    filter = FILTER_PIXEL;
+    memset(wl.data, 0, wl.info.size * sizeof(uint32_t));
+    wl.pixels[0] = (uint32_t *)wl.data;
+    wl.pixels[1] = (uint32_t *)(wl.data + wl.info.size);
+
+    wl.flip = 0;
+    wl.info.w = SCREEN_W;
+    wl.info.h = SCREEN_H;
+    wl.info.bpp = 32;
+    wl.info.size = wl.info.w * wl.info.h * (wl.info.bpp / 8);
+
+    wl.init = 1;
+    wl.ready = 1;
+    wl.thread.running = 1;
+    pthread_create(&amp;wl.thread.id[0], NULL, display_handler, NULL);
+    pthread_create(&amp;wl.thread.id[1], NULL, input_handler, NULL);
+
+    while (wl.init == 0) {
+        usleep(100000);
+    }
+
+    cl = rfbGetClient(8, 3, 4);
+    cl-&gt;MallocFrameBuffer = vnc_resize;
+    cl-&gt;canHandleNewFBSize = TRUE;
+    cl-&gt;GotFrameBufferUpdate = vnc_update;
+    cl-&gt;GetPassword = vnc_password;
+    cl-&gt;listenPort = LISTEN_PORT_OFFSET;
+    cl-&gt;listen6Port = LISTEN_PORT_OFFSET;
+    if (!rfbInitClient(cl, &amp;argc, argv)) {
+        vnc_cleanup(cl);
+        return -1;
+    }
+
+    running = 1;
+    debug("running...\n");
+    while (running) {
+        r = WaitForMessage(cl, 1000);
+        if (r &lt; 0) {
+            break;
+        }
+
+        if (r) {
+            if (!HandleRFBServerMessage(cl)) {
+                break;
+            }
+        }
+
+        if (wl.ready &amp;&amp; wl.flip) {
+            wl.flip = 0;
+            glVertexAttribPointer(
+                wl.egl.pos,
+                3,
+                GL_FLOAT,
+                GL_FALSE,
+                5 * sizeof(GLfloat), fb_vertices
+            );
+
+            glVertexAttribPointer(
+                wl.egl.coord,
+                2,
+                GL_FLOAT,
+                GL_FALSE,
+                5 * sizeof(GLfloat),
+                &amp;fb_vertices[3]
+            );
+
+            if (init == 0) {
+                init = 1;
+                glTexImage2D(
+                    GL_TEXTURE_2D,
+                    0,
+                    GL_RGBA,
+                    SCREEN_W,
+                    SCREEN_H,
+                    0,
+                    GL_RGBA,
+                    GL_UNSIGNED_BYTE,
+                    NULL
+                );
+            }
+            glTexSubImage2D(
+                GL_TEXTURE_2D,
+                0,
+                0,
+                0,
+                SCREEN_W,
+                SCREEN_H,
+                GL_RGBA,
+                GL_UNSIGNED_BYTE,
+                wl.pixels[0]
+            );
+
+            glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_SHORT, indices);
+            eglSwapBuffers(wl.egl.display, wl.egl.surface);
+        }
+    }
+    vnc_cleanup(cl);
+
+    debug("exit...\n");
+    wl.thread.running = 0;
+    pthread_join(wl.thread.id[0], NULL);
+    pthread_join(wl.thread.id[1], NULL);
+    egl_free();
+    wl_free();
+
+    return 0;
+}
+</pre>
+
+<!-- tail -->
+<br>
+</div>
+
+</div>
+</div>
+</body>
+</html>
