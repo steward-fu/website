@@ -1,0 +1,477 @@
+﻿<!-- head
+ ____________________________________________________________
+|                                                            |
+|    DESIGN + Pat Heard { http://fullahead.org }             |
+|      DATE + 2006.09.12                                     |
+| COPYRIGHT + Free use if this notice is kept in place.      |
+|____________________________________________________________|
+-->
+
+<head>
+<title>司徒的教學網站</title>
+<meta http-equiv="content-type" content="text/html; charset=UTF-8" />
+<meta http-equiv="content-type" content="application/xhtml+xml; charset=UTF-8" />
+<meta name="author" content="fullahead.org" />
+<meta name="keywords" content="XHTML, CSS, template, FullAhead" />
+<meta name="description" content="A valid, XHTML 1.0 template" />
+<meta name="robots" content="index, follow, noarchive" />
+<meta name="googlebot" content="noarchive" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, minimum-scale=0.1, maximum-scale=10.0" />
+
+<link rel="shortcut icon" href="../website.ico" />
+<link rel="stylesheet" type="text/css" href="../styles/shCore.css" />
+<link rel="stylesheet" type="text/css" href="../styles/shThemeDefault.css" />
+<link rel="stylesheet" type="text/css" href="../css/html.css" media="screen" />
+<link rel="stylesheet" type="text/css" href="../css/layout.css" media="screen" />
+
+<script type="text/javascript" src="../scripts/shCore.js"></script>
+<script type="text/javascript" src="../scripts/shBrushAppleScript.js"></script>
+<script type="text/javascript" src="../scripts/shBrushAS3.js"></script>
+<script type="text/javascript" src="../scripts/shBrushAsm.js"></script>
+<script type="text/javascript" src="../scripts/shBrushBash.js"></script>
+<script type="text/javascript" src="../scripts/shBrushColdFusion.js"></script>
+<script type="text/javascript" src="../scripts/shBrushCpp.js"></script>
+<script type="text/javascript" src="../scripts/shBrushD.js"></script>
+<script type="text/javascript" src="../scripts/shBrushCSharp.js"></script>
+<script type="text/javascript" src="../scripts/shBrushCss.js"></script>
+<script type="text/javascript" src="../scripts/shBrushDiff.js"></script>
+<script type="text/javascript" src="../scripts/shBrushErlang.js"></script>
+<script type="text/javascript" src="../scripts/shBrushGolang.js"></script>
+<script type="text/javascript" src="../scripts/shBrushGroovy.js"></script>
+<script type="text/javascript" src="../scripts/shBrushInf.js"></script>
+<script type="text/javascript" src="../scripts/shBrushJavaFX.js"></script>
+<script type="text/javascript" src="../scripts/shBrushJava.js"></script>
+<script type="text/javascript" src="../scripts/shBrushJScript.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPas.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPerl.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPhp.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPlain.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPowerShell.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPython.js"></script>
+<script type="text/javascript" src="../scripts/shBrushRuby.js"></script>
+<script type="text/javascript" src="../scripts/shBrushRust.js"></script>
+<script type="text/javascript" src="../scripts/shBrushSass.js"></script>
+<script type="text/javascript" src="../scripts/shBrushScad.js"></script>
+<script type="text/javascript" src="../scripts/shBrushBasic.js"></script>
+<script type="text/javascript" src="../scripts/shBrushVerilog.js"></script>
+<script type="text/javascript" src="../scripts/shBrushScala.js"></script>
+<script type="text/javascript" src="../scripts/shBrushSql.js"></script>
+<script type="text/javascript" src="../scripts/shBrushXml.js"></script>
+<script type="text/javascript" src="../scripts/shBrushFortran.js"></script>
+
+<script type="text/javascript">SyntaxHighlighter.all();</script>
+</head>
+
+<body>
+<div id="wrapper">
+<div id="content">
+
+<div id="header">
+<a href="https://steward-fu.github.io/website/index.htm"><h1><span class="big darkBrown">S</span>teward</h1></a>
+<h2><span class="highlight">分享是一種喜悅、更是一種幸福</span></h2>
+</div>
+
+<div id="page">
+
+<!-- body -->
+<h3><a href="../phone.htm">手機</a> - Motorola XT897 - Sailfish OS 4.4.0.68 - <b>如何讓屏幕支援60Hz</b></h3>
+<hr size="1"><br>
+<p>
+由於XT897的AUO屏幕只有58Hz的Refresh Rate，需要透過更新屏幕參數(超頻)才可以達到60Hz<br><br>
+
+xt897-panel-osc.patch
+</p>
+<pre>
+--- a/drivers/video/msm/mipi_mot_cmd_auo_qhd_430.c	2026-12-14 22:06:20.469241729 +0800
++++ b/drivers/video/msm/mipi_mot_cmd_auo_qhd_430.c	2026-12-14 22:27:40.313820754 +0800
+@@ -12,6 +12,7 @@
+  *
+  */
+ 
++#include &lt;linux/module.h&gt;
+ #include "msm_fb.h"
+ #include "mipi_dsi.h"
+ #include "mipi_mot.h"
+@@ -150,6 +151,44 @@
+ 
+ static int panel_needs_turning_on;
+ 
++/*
++ * EXPERIMENTAL: Orise OTM96xx oscillator adjust (MCS register 0xC181,
++ * "OSC_ADJ for idle/normal mode").  The panel's internal frame rate
++ * (TE rate) scales with this oscillator.  For the related OTM8009A,
++ * mainline Linux writes 0x66 for ~65 Hz.
++ *
++ *   -1           : do not touch, keep the panel's OTP value (~58.6 Hz)
++ *   0x00..0xff   : written on every panel enable (blank/unblank)
++ *
++ * Measured on xt897 (TE rate):  OTP ~58.6 Hz, 0x66/0x6e ~64.7 Hz,
++ * 0x50..0x60 ~73.5 Hz.  0x66 together with refx100 = 6540 gives ~61 fps
++ * without tearing, so it is the default.
++ *
++ *   /sys/module/mipi_mot_cmd_auo_qhd_430/parameters/osc_adj
++ */
++static int osc_adj = 0x66;
++module_param(osc_adj, int, 0644);
++MODULE_PARM_DESC(osc_adj, "OTM96xx 0xC181 oscillator adjust, -1 = OTP default");
++
++static char cmd_00_81[2] = {0x00, 0x81};	/* address shift -&gt; xx81 */
++static char cmd_C1_osc[2] = {0xC1, 0x00};	/* 0xC181 = osc_adj */
++
++static struct dsi_cmd_desc mot_cmd_osc_adj_cmds[] = {
++	{DTYPE_GEN_LWRITE, 1, 0, 0, 0, sizeof(enable_l2_cmd_1),
++						enable_l2_cmd_1},
++	{DTYPE_GEN_WRITE2, 1, 0, 0, 0, sizeof(cmd_00_80), cmd_00_80},
++	{DTYPE_GEN_LWRITE, 1, 0, 0, 0, sizeof(enable_l2_cmd_2),
++						enable_l2_cmd_2},
++	{DTYPE_GEN_WRITE2, 1, 0, 0, 0, sizeof(cmd_00_81), cmd_00_81},
++	{DTYPE_GEN_WRITE2, 1, 0, 0, 1, sizeof(cmd_C1_osc), cmd_C1_osc},
++	{DTYPE_GEN_WRITE2, 1, 0, 0, 0, sizeof(cmd_00_80), cmd_00_80},
++	{DTYPE_GEN_LWRITE, 1, 0, 0, 0, sizeof(disable_l2_cmd_1),
++						disable_l2_cmd_1},
++	{DTYPE_GEN_WRITE2, 1, 0, 0, 0, sizeof(cmd_00_00), cmd_00_00},
++	{DTYPE_GEN_LWRITE, 1, 0, 0, 0, sizeof(disable_l2_cmd_2),
++						disable_l2_cmd_2},
++};
++
+ static int panel_enable(struct msm_fb_data_type *mfd)
+ {
+ 	struct dsi_buf *dsi_tx_buf;
+@@ -161,6 +200,13 @@
+ 
+ 	dsi_tx_buf = mot_panel-&gt;mot_tx_buf;
+ 
++	if (osc_adj &gt;= 0 &amp;&amp; osc_adj &lt;= 0xff) {
++		cmd_C1_osc[1] = (char)osc_adj;
++		pr_info("%s: set OSC_ADJ(0xC181)=0x%02x\n", __func__, osc_adj);
++		mipi_dsi_cmds_tx(dsi_tx_buf, mot_cmd_osc_adj_cmds,
++				ARRAY_SIZE(mot_cmd_osc_adj_cmds));
++	}
++
+ 	if (mipi_mot_get_controller_ver(mfd) &lt;= 2) {
+ 		if (rotate_display == true) {
+ 			mipi_dsi_cmds_tx(dsi_tx_buf,
+@@ -292,7 +338,12 @@
+ 	pinfo-&gt;lcd.v_back_porch = 2;
+ 	pinfo-&gt;lcd.v_front_porch = 2;
+ 	pinfo-&gt;lcd.v_pulse_width = 2;
+-	pinfo-&gt;lcd.refx100 = 6090; /* adjust refx100 to prevent tearing */
++	/*
++	 * MDP line counter rate; must be ~1% above the panel TE rate or the
++	 * tear check stalls / tears.  Panel runs at ~64.7 Hz with
++	 * osc_adj = 0x66 (was 6090 for the OTP rate of ~58.6 Hz).
++	 */
++	pinfo-&gt;lcd.refx100 = (osc_adj == 0x66) ? 6540 : 6090;
+ 
+ 	pinfo-&gt;mipi.mode = DSI_CMD_MODE;
+ 	pinfo-&gt;mipi.dst_format = DSI_CMD_DST_FORMAT_RGB888;
+--- a/drivers/video/msm/mipi_mot_cmd_smd_qhd_429.c	2026-12-14 22:06:20.469258267 +0800
++++ b/drivers/video/msm/mipi_mot_cmd_smd_qhd_429.c	2026-12-14 22:06:41.988995985 +0800
+@@ -12,6 +12,7 @@
+  *
+  */
+ 
++#include &lt;linux/module.h&gt;
+ #include "msm_fb.h"
+ #include "mipi_dsi.h"
+ #include "mipi_mot.h"
+@@ -308,6 +309,20 @@
+ 	}
+ }
+ 
++/*
++ * EXPERIMENTAL: horizontal front porch written through "B0 04 / F2 xx"
++ * (5th parameter of the F2 display-condition command).  Motorola uses
++ * 0x4D.  A shorter line gives a higher internal frame (TE) rate.
++ *
++ *   -1 (default) : keep 0x4D
++ *   0x08..0xff   : written on every panel enable (blank/unblank)
++ *
++ *   /sys/module/mipi_mot_cmd_smd_qhd_429/parameters/hfp
++ */
++static int hfp = -1;
++module_param(hfp, int, 0644);
++MODULE_PARM_DESC(hfp, "F2 param 5 (h front porch), -1 = 0x4D default");
++
+ static int panel_enable(struct msm_fb_data_type *mfd)
+ {
+ 	struct dsi_buf *dsi_tx_buf;
+@@ -320,6 +335,13 @@
+ 		return -EINVAL;
+ 	}
+ 
++	if (hfp &gt;= 0x08 &amp;&amp; hfp &lt;= 0xff) {
++		etc_condition_set2_9[1] = (char)hfp;
++		pr_info("%s: F2 hfp=0x%02x\n", __func__, hfp);
++	} else {
++		etc_condition_set2_9[1] = 0x4D;
++	}
++
+ 	dsi_tx_buf = mot_panel-&gt;mot_tx_buf;
+ 	mipi_dsi_cmds_tx(dsi_tx_buf, smd_qhd_429_cmds_1,
+ 			ARRAY_SIZE(smd_qhd_429_cmds_1));
+</pre><br>
+
+<p>
+xt897-fps-display.patch
+</p>
+<pre>
+--- a/drivers/video/msm/mdp4_overlay_dsi_cmd.c	2026-12-14 20:52:42.611110470 +0800
++++ b/drivers/video/msm/mdp4_overlay_dsi_cmd.c	2026-12-14 20:52:53.311472687 +0800
+@@ -490,10 +490,23 @@
+ 	mutex_unlock(&amp;vctrl-&gt;update_lock);
+ }
+ 
++/*
++ * Block until the next panel TE / read-pointer interrupt (real vsync).
++ *
++ * The original code waited with a condition of "1", which returned
++ * immediately, so FBIO_WAITFORVSYNC never actually waited.
++ *
++ * The RDPTR interrupt only fires while the DSI/MDP clocks are on.  If
++ * they are idle, turn them on here; primary_rdptr_isr() turns them off
++ * again after VSYNC_EXPIRE_TICK vsyncs with no pan_display, exactly as
++ * after a normal pan.
++ */
+ void mdp4_dsi_cmd_wait4vsync(int cndx)
+ {
+ 	struct vsycn_ctrl *vctrl;
+-	struct mdp4_overlay_pipe *pipe;
++	unsigned long flags;
++	ktime_t timestamp;
++	int clk_set_on = 0;
+ 
+ 	if (cndx &gt;= MAX_CONTROLLER) {
+ 		pr_err("%s: out or range: cndx=%d\n", __func__, cndx);
+@@ -501,13 +514,40 @@
+ 	}
+ 
+ 	vctrl = &amp;vsync_ctrl_db[cndx];
+-	pipe = vctrl-&gt;base_pipe;
+ 
+ 	if (atomic_read(&amp;vctrl-&gt;suspend) &gt; 0)
+ 		return;
+ 
+-	wait_event_interruptible_timeout(vctrl-&gt;wait_queue, 1,
+-			msecs_to_jiffies(VSYNC_PERIOD * 8));
++	mutex_lock(&amp;vctrl-&gt;update_lock);
++	spin_lock_irqsave(&amp;vctrl-&gt;spin_lock, flags);
++	if (!vctrl-&gt;clk_enabled) {
++		vctrl-&gt;clk_enabled = 1;
++		vctrl-&gt;clk_control = 0;
++		vctrl-&gt;expire_tick = VSYNC_EXPIRE_TICK;
++		vctrl-&gt;last_vsync_ms =
++			ktime_to_ms(ktime_get()) - VSYNC_MIN_DIFF_MS;
++		clk_set_on = 1;
++	} else if (!vctrl-&gt;vsync_enabled) {
++		/* cancel a pending clock-off and keep clocks for this waiter */
++		vctrl-&gt;clk_control = 0;
++		if (vctrl-&gt;expire_tick &lt; VSYNC_EXPIRE_TICK)
++			vctrl-&gt;expire_tick = VSYNC_EXPIRE_TICK;
++	}
++	timestamp = vctrl-&gt;vsync_time;
++	spin_unlock_irqrestore(&amp;vctrl-&gt;spin_lock, flags);
++
++	if (clk_set_on) {
++		pr_debug("%s: SET_CLK_ON\n", __func__);
++		mipi_dsi_clk_cfg(1);
++		mdp_clk_ctrl(1);
++		vsync_irq_enable(INTR_PRIMARY_RDPTR, MDP_PRIM_RDPTR_TERM);
++	}
++	mutex_unlock(&amp;vctrl-&gt;update_lock);
++
++	if (!wait_event_interruptible_timeout(vctrl-&gt;wait_queue,
++			!ktime_equal(timestamp, vctrl-&gt;vsync_time),
++			msecs_to_jiffies(VSYNC_PERIOD * 8)))
++		pr_debug("%s: vsync wait timeout\n", __func__);
+ 
+ 	mdp4_stat.wait4vsync0++;
+ }
+--- a/drivers/video/msm/msm_fb.c	2026-12-14 20:52:42.610864952 +0800
++++ b/drivers/video/msm/msm_fb.c	2026-12-14 20:53:04.907472167 +0800
+@@ -2010,13 +2010,29 @@
+ 	up(&amp;mfd-&gt;sem);
+ }
+ 
++/*
++ * pan_wait_for_finish:
++ *   0 (default) - FBIOPAN_DISPLAY returns as soon as the frame is queued
++ *                 to the commit thread.  The next pan / ioctl / mmap /
++ *                 blank / suspend waits for it in msm_fb_pan_idle(), so a
++ *                 double-buffered client can render the next frame while
++ *                 the current one is still being sent over DSI.
++ *   1           - original behaviour: block until the DMA to the panel
++ *                 has finished (~13.5 ms on the xt897 command-mode panel).
++ * Runtime switch: /sys/module/msm_fb/parameters/pan_wait_for_finish
++ */
++static int pan_wait_for_finish;
++module_param(pan_wait_for_finish, int, 0644);
++MODULE_PARM_DESC(pan_wait_for_finish,
++	"FBIOPAN_DISPLAY blocks until the frame reaches the panel (1) or not (0)");
++
+ static int msm_fb_pan_display(struct fb_var_screeninfo *var,
+ 			      struct fb_info *info)
+ {
+ 	struct mdp_display_commit disp_commit;
+ 	memset(&amp;disp_commit, 0, sizeof(disp_commit));
+ 	disp_commit.var = *var;
+-	disp_commit.wait_for_finish = TRUE;
++	disp_commit.wait_for_finish = pan_wait_for_finish ? TRUE : FALSE;
+ 	return msm_fb_pan_display_ex(info, &amp;disp_commit);
+ }
+ 
+@@ -3889,6 +3905,28 @@
+ 	return ret;
+ }
+ 
++/*
++ * FBIO_WAITFORVSYNC: block until the next vsync of the primary panel.
++ * The argument is the crtc index (__u32); only 0 is supported.
++ */
++static int msmfb_wait_for_vsync(struct fb_info *info, void __user *argp)
++{
++	struct msm_fb_data_type *mfd = (struct msm_fb_data_type *)info-&gt;par;
++	u32 crtc = 0;
++
++	if (argp &amp;&amp; get_user(crtc, (u32 __user *)argp))
++		return -EFAULT;
++	if (crtc != 0)
++		return -ENODEV;
++	if (!mfd-&gt;panel_power_on)
++		return -EPERM;
++#if defined(CONFIG_FB_MSM_MDP40) &amp;&amp; defined(CONFIG_FB_MSM_OVERLAY)
++	if (mdp_rev &gt;= MDP_REV_40)
++		return mdp4_overlay_wait4vsync(info);
++#endif
++	return -ENOTTY;
++}
++
+ static int msm_fb_ioctl(struct fb_info *info, unsigned int cmd,
+ 			unsigned long arg)
+ {
+@@ -3912,6 +3950,14 @@
+ 	struct mdp_buf_sync buf_sync;
+ 	struct msmfb_metadata mdp_metadata;
+ 	int ret = 0;
++
++	/*
++	 * Waiting for vsync must not wait for a pending (async) pan commit
++	 * first, otherwise the caller is serialized behind the DSI transfer.
++	 */
++	if (cmd == FBIO_WAITFORVSYNC)
++		return msmfb_wait_for_vsync(info, argp);
++
+ 	msm_fb_pan_idle(mfd);
+ 
+ 	switch (cmd) {
+--- a/arch/arm/configs/xt897_defconfig	2026-12-14 20:52:42.612745685 +0800
++++ b/arch/arm/configs/xt897_defconfig	2026-12-14 20:53:17.445935979 +0800
+@@ -637,12 +637,12 @@
+ CONFIG_CPU_FREQ_TABLE=y
+ CONFIG_CPU_FREQ_STAT=y
+ # CONFIG_CPU_FREQ_STAT_DETAILS is not set
+-# CONFIG_CPU_FREQ_DEFAULT_GOV_PERFORMANCE is not set
++CONFIG_CPU_FREQ_DEFAULT_GOV_PERFORMANCE=y
+ # CONFIG_CPU_FREQ_DEFAULT_GOV_POWERSAVE is not set
+ # CONFIG_CPU_FREQ_DEFAULT_GOV_USERSPACE is not set
+ # CONFIG_CPU_FREQ_DEFAULT_GOV_ONDEMAND is not set
+ # CONFIG_CPU_FREQ_DEFAULT_GOV_CONSERVATIVE is not set
+-CONFIG_CPU_FREQ_DEFAULT_GOV_INTERACTIVE=y
++# CONFIG_CPU_FREQ_DEFAULT_GOV_INTERACTIVE is not set
+ CONFIG_CPU_FREQ_GOV_PERFORMANCE=y
+ CONFIG_CPU_FREQ_GOV_POWERSAVE=y
+ CONFIG_CPU_FREQ_GOV_USERSPACE=y
+</pre><br>
+
+<p>
+xt897-teartune.patch
+</p>
+<pre>
+--- a/drivers/video/msm/mdp_vsync.c	2026-12-14 21:44:33.294269683 +0800
++++ b/drivers/video/msm/mdp_vsync.c	2026-12-14 21:44:43.885546043 +0800
+@@ -61,8 +61,16 @@
+ extern int vsync_mode;
+ 
+ #ifdef MDP_HW_VSYNC
++/*
++ * Tear-check thresholds (MDP 0x200), tunable for experiments:
++ *   /sys/module/mdp_vsync/parameters/vsync_above_th
++ *   /sys/module/mdp_vsync/parameters/vsync_start_th
++ * Applied the next time the panel is turned on (blank/unblank).
++ */
+ int vsync_above_th = 4;
+ int vsync_start_th = 1;
++module_param(vsync_above_th, int, 0644);
++module_param(vsync_start_th, int, 0644);
+ int vsync_load_cnt;
+ int vsync_clk_status;
+ DEFINE_MUTEX(vsync_clk_lock);
+@@ -257,6 +265,30 @@
+ 	if (first_time)
+ 		mdp_hw_vsync_clk_enable(mfd);
+ 
++	/*
++	 * Recompute the MDP line-counter rate from the current refx100 on
++	 * every panel-on, so a value written to
++	 * /sys/kernel/debug/msm_fb/0/refx100 takes effect after
++	 * blank/unblank.  The counter should run at (or slightly faster
++	 * than) the panel's real TE rate; the xt897 SMD panel measures
++	 * ~58.6 Hz while refx100 is 6000.
++	 */
++	if (mdp_vsync_clk &amp;&amp; !IS_ERR(mdp_vsync_clk) &amp;&amp;
++	    mfd-&gt;panel_info.lcd.refx100 &amp;&amp; mfd-&gt;total_lcd_lines) {
++		uint32 rate = clk_get_rate(mdp_vsync_clk);
++		uint32 dem = (mfd-&gt;panel_info.lcd.refx100 *
++			      mfd-&gt;total_lcd_lines) / 100;
++
++		if (rate &amp;&amp; dem) {
++			vsync_cnt_cfg = rate / dem;
++			mfd-&gt;lcd_ref_usec_time =
++				100000000 / mfd-&gt;panel_info.lcd.refx100;
++			pr_info("%s: refx100=%u lines=%u vsync_clk=%u cnt_cfg=%u\n",
++				__func__, mfd-&gt;panel_info.lcd.refx100,
++				mfd-&gt;total_lcd_lines, rate, vsync_cnt_cfg);
++		}
++	}
++
+ 	mdp_set_sync_cfg_0(mfd, vsync_cnt_cfg);
+ 
+ #ifdef CONFIG_FB_MSM_MDP40
+--- a/drivers/video/msm/mdp4_overlay_dsi_cmd.c	2026-12-14 20:52:53.311472687 +0800
++++ b/drivers/video/msm/mdp4_overlay_dsi_cmd.c	2026-12-14 21:44:53.421545614 +0800
+@@ -34,7 +34,13 @@
+ #include "mipi_mot.h"
+ #endif
+ 
++/*
++ * Lines before dst_y at which the tear check lets DMA start.
++ * Runtime tunable, applied on the next frame:
++ *   /sys/module/mdp4_overlay_dsi_cmd/parameters/vsync_start_y_adjust
++ */
+ static int vsync_start_y_adjust = 4;
++module_param(vsync_start_y_adjust, int, 0644);
+ 
+ #define MAX_CONTROLLER	1
+ 
+@@ -826,6 +832,11 @@
+ 	if ((mfd-&gt;use_mdp_vsync) &amp;&amp;
+ 		(mfd-&gt;panel_info.lcd.vsync_enable)) {
+ 
++		/* keep a bad runtime value from producing a wild start line */
++		if (vsync_start_y_adjust &lt; 0 ||
++		    vsync_start_y_adjust &gt;= (int)mfd-&gt;total_lcd_lines)
++			vsync_start_y_adjust = 4;
++
+ 		if (vsync_start_y_adjust &lt;= pipe-&gt;dst_y)
+ 			start_y = pipe-&gt;dst_y - vsync_start_y_adjust;
+ 		else
+</pre>
+
+<!-- tail -->
+<br>
+</div>
+
+</div>
+</div>
+</body>
+</html>
