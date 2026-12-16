@@ -77,27 +77,90 @@
 <h3><a href="../phone.htm">手機</a> - Motorola XT897 - Sailfish OS 4.4.0.68 - <b>GameMode</b></h3>
 <hr size="1"><br>
 <pre>
-#!/bin/sh
-CPU_PATH="/sys/devices/system/cpu"
+#!/bin/bash
+GAME_GOV=interactive
+GAME_MIN=594000
+OFF_GOV=ondemand
+OFF_MIN=384000
+MAX=1512000
+LIPSTICK_NICE_ON=-5
+LIPSTICK_NICE_OFF=0
 
-if [ `whoami` != "root" ]; then
-    echo "Run me as root !"
-    exit
+if [ "$(id -u)" -ne 0 ]; then
+    echo "Please run as root"
+    exit 1
 fi
 
-echo "Applying XT897 performance tuning..."
+set_cpus() {
+    local gov=$1 min=$2 c
+    for c in /sys/devices/system/cpu/cpu[0-9]*; do
+        if [ -f "$c/online" ] &amp;&amp; [ "$(cat "$c/online")" = "0" ]; then
+            echo 1 &gt; "$c/online" 2&gt;/dev/null
+        fi
+        [ -d "$c/cpufreq" ] || { echo "$(basename "$c"): offline, skipped"; continue; }
 
-for CPU in 0 1
-do
-    echo interactive &gt; $CPU_PATH/cpu$CPU/cpufreq/scaling_governor
-    echo 810000 &gt; $CPU_PATH/cpu$CPU/cpufreq/scaling_min_freq
-done
+        echo "current $c"
+        cat "$c/cpufreq/scaling_governor"
+        cat "$c/cpufreq/scaling_max_freq"
+        cat "$c/cpufreq/scaling_min_freq"
 
-echo "Done."
-echo "Current CPU0 frequency:"
-cat $CPU_PATH/cpu0/cpufreq/scaling_cur_freq
-echo "Current CPU1 frequency:"
-cat $CPU_PATH/cpu1/cpufreq/scaling_cur_freq
+        echo "$gov" &gt; "$c/cpufreq/scaling_governor"
+        echo "$MAX" &gt; "$c/cpufreq/scaling_max_freq"
+        echo "$min" &gt; "$c/cpufreq/scaling_min_freq"
+    done
+    echo ""
+}
+
+set_lipstick_nice() {
+    local p
+    p=$(pidof lipstick)
+    if [ -n "$p" ]; then
+        renice -n "$1" -p $p &gt; /dev/null &amp;&amp; echo "lipstick nice: $1"
+    else
+        echo "lipstick not running, nice unchanged"
+    fi
+}
+
+show() {
+    local c
+    for c in /sys/devices/system/cpu/cpu[0-9]*; do
+        if [ -d "$c/cpufreq" ]; then
+            printf '%s: %s  min %s  max %s  cur %s\n' "$(basename "$c")" \
+                "$(cat "$c/cpufreq/scaling_governor")" \
+                "$(cat "$c/cpufreq/scaling_min_freq")" \
+                "$(cat "$c/cpufreq/scaling_max_freq")" \
+                "$(cat "$c/cpufreq/scaling_cur_freq")"
+        else
+            echo "$(basename "$c"): offline"
+        fi
+    done
+
+    local p
+    for p in $(pidof lipstick); do
+        echo "lipstick pid $p nice $(awk '{print $19}' "/proc/$p/stat")"
+    done
+}
+
+case "$1" in
+    on)
+        set_cpus "$GAME_GOV" "$GAME_MIN"
+        set_lipstick_nice "$LIPSTICK_NICE_ON"
+        echo "Game mode enabled"
+        ;;
+    off)
+        set_cpus "$OFF_GOV" "$OFF_MIN"
+        set_lipstick_nice "$LIPSTICK_NICE_OFF"
+        echo "Game mode disabled (office chroot)"
+        ;;
+    status)
+        ;;
+    *)
+        echo "Usage: $0 {on|off|status}"
+        exit 1
+        ;;
+esac
+
+show
 </pre>
 
 <!-- tail -->
