@@ -1,0 +1,1469 @@
+﻿<!-- head
+ ____________________________________________________________
+|                                                            |
+|    DESIGN + Pat Heard { http://fullahead.org }             |
+|      DATE + 2006.09.12                                     |
+| COPYRIGHT + Free use if this notice is kept in place.      |
+|____________________________________________________________|
+-->
+
+<head>
+<title>司徒的教學網站</title>
+<meta http-equiv="content-type" content="text/html; charset=UTF-8" />
+<meta http-equiv="content-type" content="application/xhtml+xml; charset=UTF-8" />
+<meta name="author" content="fullahead.org" />
+<meta name="keywords" content="XHTML, CSS, template, FullAhead" />
+<meta name="description" content="A valid, XHTML 1.0 template" />
+<meta name="robots" content="index, follow, noarchive" />
+<meta name="googlebot" content="noarchive" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, minimum-scale=0.1, maximum-scale=10.0" />
+
+<link rel="shortcut icon" href="../website.ico" />
+<link rel="stylesheet" type="text/css" href="../styles/shCore.css" />
+<link rel="stylesheet" type="text/css" href="../styles/shThemeDefault.css" />
+<link rel="stylesheet" type="text/css" href="../css/html.css" media="screen" />
+<link rel="stylesheet" type="text/css" href="../css/layout.css" media="screen" />
+
+<script type="text/javascript" src="../scripts/shCore.js"></script>
+<script type="text/javascript" src="../scripts/shBrushAppleScript.js"></script>
+<script type="text/javascript" src="../scripts/shBrushAS3.js"></script>
+<script type="text/javascript" src="../scripts/shBrushAsm.js"></script>
+<script type="text/javascript" src="../scripts/shBrushBash.js"></script>
+<script type="text/javascript" src="../scripts/shBrushColdFusion.js"></script>
+<script type="text/javascript" src="../scripts/shBrushCpp.js"></script>
+<script type="text/javascript" src="../scripts/shBrushD.js"></script>
+<script type="text/javascript" src="../scripts/shBrushCSharp.js"></script>
+<script type="text/javascript" src="../scripts/shBrushCss.js"></script>
+<script type="text/javascript" src="../scripts/shBrushDiff.js"></script>
+<script type="text/javascript" src="../scripts/shBrushErlang.js"></script>
+<script type="text/javascript" src="../scripts/shBrushGolang.js"></script>
+<script type="text/javascript" src="../scripts/shBrushGroovy.js"></script>
+<script type="text/javascript" src="../scripts/shBrushInf.js"></script>
+<script type="text/javascript" src="../scripts/shBrushJavaFX.js"></script>
+<script type="text/javascript" src="../scripts/shBrushJava.js"></script>
+<script type="text/javascript" src="../scripts/shBrushJScript.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPas.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPerl.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPhp.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPlain.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPowerShell.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPython.js"></script>
+<script type="text/javascript" src="../scripts/shBrushRuby.js"></script>
+<script type="text/javascript" src="../scripts/shBrushRust.js"></script>
+<script type="text/javascript" src="../scripts/shBrushSass.js"></script>
+<script type="text/javascript" src="../scripts/shBrushScad.js"></script>
+<script type="text/javascript" src="../scripts/shBrushBasic.js"></script>
+<script type="text/javascript" src="../scripts/shBrushVerilog.js"></script>
+<script type="text/javascript" src="../scripts/shBrushScala.js"></script>
+<script type="text/javascript" src="../scripts/shBrushSql.js"></script>
+<script type="text/javascript" src="../scripts/shBrushXml.js"></script>
+<script type="text/javascript" src="../scripts/shBrushFortran.js"></script>
+
+<script type="text/javascript">SyntaxHighlighter.all();</script>
+</head>
+
+<body>
+<div id="wrapper">
+<div id="content">
+
+<div id="header">
+<a href="https://steward-fu.github.io/website/index.htm"><h1><span class="big darkBrown">S</span>teward</h1></a>
+<h2><span class="highlight">分享是一種喜悅、更是一種幸福</span></h2>
+</div>
+
+<div id="page">
+
+<!-- body -->
+<h3><a href="../phone.htm">手機</a> - Motorola XT897 - Sailfish OS 4.4.0.68 - Debian 12 - <b>如何使用Wayland輸出到Host屏幕</b></h3>
+<hr size="1"><br>
+<p>
+SailfishOS - /usr/local/bin/debian
+</p>
+<pre>
+#!/bin/bash
+MYDIR=/sdcard/Bookworm
+ACT=${1:-cli}
+XFCE_SH=/usr/local/bin/xfce
+
+if [ "$(whoami)" != "root" ]; then
+    echo "run me as root"
+    exit 1
+fi
+
+mymount()
+{
+    if ! mountpoint -q "$MYDIR/dev"; then
+        mount --rbind /dev "$MYDIR/dev"
+        mount --make-rslave "$MYDIR/dev"
+        for v in "$MYDIR"/dev/video*; do
+            [ -e "$v" ] &amp;&amp; mount --bind /dev/null "$v"
+        done
+    fi
+
+    if ! mountpoint -q "$MYDIR/sys"; then
+        mount --bind /sys "$MYDIR/sys"
+    fi
+
+    if ! mountpoint -q "$MYDIR/proc"; then
+        mount --bind /proc "$MYDIR/proc"
+    fi
+
+    if ! mountpoint -q "$MYDIR/run/display"; then
+        mount --bind /run/display "$MYDIR/run/display"
+    fi
+    if ! mountpoint -q "$MYDIR/run/user/100000"; then
+        mount --bind /run/user/100000 "$MYDIR/run/user/100000"
+    fi
+}
+
+myumount()
+{
+    umount -R "$MYDIR/dev" 2&gt;/dev/null
+    umount "$MYDIR/sys" 2&gt;/dev/null
+    umount "$MYDIR/proc" 2&gt;/dev/null
+    umount "$MYDIR/run/display" 2&gt;/dev/null
+    umount "$MYDIR/run/user/100000" 2&gt;/dev/null
+
+    echo "Remaining mounts:"
+    grep "$MYDIR" /proc/mounts
+}
+
+case "$ACT" in
+    mount)
+        mymount
+        ;;
+    start)
+        mymount
+        chroot --userspec=100000:100000 "$MYDIR" \
+            /bin/su - nemo -c \
+            "cd \"\$(dirname $XFCE_SH)\" &amp;&amp; sh $XFCE_SH"
+        ;;
+    cli)
+        mymount
+        chroot --userspec=100000:100000 "$MYDIR" \
+            /bin/su - nemo
+        ;;
+    stop)
+        pkill -x xwlbridge || echo "xwlbridge is not running"
+        ;;
+    umount)
+        myumount
+        ;;
+    *)
+        echo "Usage: debian {mount|start|cli|stop|umount}"
+        exit 1
+        ;;
+esac
+</pre><br>
+
+<p>
+Chroot - /usr/local/bin/xfce
+</p>
+<pre>
+#!/bin/sh
+export DISPLAY=:1
+export XDG_RUNTIME_DIR=/tmp/runtime-$(id -u)
+mkdir -p "$XDG_RUNTIME_DIR"
+chmod 700 "$XDG_RUNTIME_DIR"
+
+unset WAYLAND_DISPLAY SESSION_MANAGER DBUS_SESSION_BUS_ADDRESS
+export GDK_BACKEND=x11
+export QT_QPA_PLATFORM=xcb
+
+XVFB=
+SESSION=
+BRIDGE=
+
+cleanup()
+{
+    trap - EXIT INT TERM
+    [ -n "$BRIDGE" ] &amp;&amp; kill $BRIDGE 2&gt;/dev/null
+    [ -n "$SESSION" ] &amp;&amp; kill $SESSION 2&gt;/dev/null
+    [ -n "$XVFB" ] &amp;&amp; kill $XVFB 2&gt;/dev/null     # closing X also ends what is left of XFCE
+}
+trap cleanup EXIT
+trap 'exit 0' INT TERM
+
+setsid Xvfb :1 -screen 0 960x540x16 -nolisten tcp -noreset &amp;
+XVFB=$!
+
+i=0
+until xdpyinfo &gt;/dev/null 2&gt;&amp;1; do
+    i=$((i + 1))
+    if [ $i -ge 100 ]; then
+        echo "Xvfb did not start" &gt;&amp;2
+        exit 1
+    fi
+    sleep 0.1
+done
+
+setxkbmap -I$HOME/.xkb -layout photonq -types complete+nokia -print | xkbcomp -w 0 -I$HOME/.xkb - $DISPLAY || echo "photonq keymap failed to load" &gt;&amp;2
+
+dbus-launch --exit-with-session startxfce4 &amp;
+SESSION=$!
+
+WAYLAND_DISPLAY=/run/display/wayland-0 xwlbridge -d :1 -r 90 &amp;
+BRIDGE=$!
+
+while kill -0 $SESSION 2&gt;/dev/null &amp;&amp; kill -0 $BRIDGE 2&gt;/dev/null; do
+    sleep 1
+done
+
+if ! kill -0 $SESSION 2&gt;/dev/null; then
+    echo "XFCE session ended"
+else
+    echo "xwlbridge ended"
+fi
+</pre><br>
+
+<p>
+Chroot - ~/.xkb/symbols/photonq
+</p>
+<pre>
+// Motorola Photon Q (XT897) hardware keyboard, for X in the Debian chroot.
+// Install as ~/.xkb/symbols/photonq and load with:
+//   setxkbmap -I$HOME/.xkb -layout photonq -types complete+nokia -print | xkbcomp -w 0 -I$HOME/.xkb - $DISPLAY
+
+default partial alphanumeric_keys modifier_keys
+xkb_symbols "basic" {
+    include "us(basic)"
+
+    name[Group1]= "English (US)";
+
+    key &lt;TLDE&gt; {  [apostrophe,   quotedbl,        grave,        U007E ] };
+    key &lt;AE01&gt; {  [   1,  exclam,        U007C,   exclamdown ], [  F1 ] };
+    key &lt;AE02&gt; {  [   2,  at ],          [  F2 ] };
+    key &lt;AE03&gt; {  [   3,  numbersign ],  [  F3 ] };
+    key &lt;AE04&gt; {  [   4,  dollar ],      [  F4 ] };
+    key &lt;AE05&gt; {  [   5,  percent ],     [  F5 ] };
+    key &lt;AE06&gt; {  [   6,  asciicircum ], [  F6 ] };
+    key &lt;AE07&gt; {  [   7,  ampersand ],   [  F7 ] };
+    key &lt;AE08&gt; {  [   8,  asterisk, F9, F9 ],    [  F9 ] };
+    key &lt;AE09&gt; {  [   9,  parenleft, braceleft, U005B ],   [  F9 ] };
+    key &lt;AE10&gt; {  [   0,  parenright, braceright, U005D ], [  F10 ] };
+    key &lt;AE11&gt; {  [   minus,  underscore, asciitilde ] };
+    key &lt;AE12&gt; {  [   equal,  plus ] };
+
+    key &lt;AD01&gt; {  [   q,  Q   ] };
+    key &lt;AD02&gt; {  [   w,  W   ] };
+    key &lt;AD03&gt; {  [   e,  E   ] };
+    key &lt;AD04&gt; {  [   r,  R   ] };
+    key &lt;AD05&gt; {  [   t,  T   ] };
+    key &lt;AD06&gt; {  [   y,  Y   ] };
+    key &lt;AD07&gt; {  [   u,  U   ] };
+    key &lt;AD08&gt; {  [   i,  I, Print, Print ] };     // ISO Level3 + i -&gt; Print Screen
+    key &lt;AD09&gt; {  [   o,  O, bracketleft  ], [  F11 ] };
+    key &lt;AD10&gt; {  [   p,  P, bracketright ], [  F12 ] };
+
+    key &lt;AC01&gt; {  [   a,  A   ], [ Prior ] };
+    key &lt;AC02&gt; {  [   s,  S   ] };
+    key &lt;AC03&gt; {  [   d,  D   ] };
+    key &lt;AC04&gt; {  [   f,  F   ] };
+    key &lt;AC05&gt; {  [   g,  G   ] };
+    // ISO Level3 + h / j / k / l: move the mouse pointer 3 pixels left / up / down / right
+    key &lt;AC06&gt; {
+        type[Group1]="FOUR_LEVEL_ALPHABETIC",
+        symbols[Group1]=[ h, H, Pointer_Left, Pointer_Left ],
+        actions[Group1]=[ NoAction(), NoAction(), MovePtr(x=-3, y=+0, !accel), MovePtr(x=-3, y=+0, !accel) ]
+    };
+    key &lt;AC07&gt; {
+        type[Group1]="FOUR_LEVEL_ALPHABETIC",
+        symbols[Group1]=[ j, J, Pointer_Up, Pointer_Up ],
+        actions[Group1]=[ NoAction(), NoAction(), MovePtr(x=+0, y=-3, !accel), MovePtr(x=+0, y=-3, !accel) ]
+    };
+    key &lt;AC08&gt; {
+        type[Group1]="FOUR_LEVEL_ALPHABETIC",
+        symbols[Group1]=[ k, K, Pointer_Down, Pointer_Down ],
+        actions[Group1]=[ NoAction(), NoAction(), MovePtr(x=+0, y=+3, !accel), MovePtr(x=+0, y=+3, !accel) ]
+    };
+    key &lt;AC09&gt; {
+        type[Group1]="FOUR_LEVEL_ALPHABETIC",
+        symbols[Group1]=[ l, L, Pointer_Right, Pointer_Right ],
+        actions[Group1]=[ NoAction(), NoAction(), MovePtr(x=+3, y=+0, !accel), MovePtr(x=+3, y=+0, !accel) ]
+    };
+    key &lt;AC10&gt; {  [   semicolon,  colon     ] };
+    key &lt;AC11&gt; {  [   apostrophe, quotedbl  ] };
+    key &lt;AB01&gt; {  [   z,  Z     ], [ Next ] };
+    key &lt;AB02&gt; {  [   x,  X   ] };
+    key &lt;AB03&gt; {  [   c,  C   ] };
+    key &lt;AB04&gt; {  [   v,  V   ] };
+    key &lt;AB05&gt; {  [   b,  B   ] };
+    // ISO Level3 + n / m: left / right mouse button (held while the key is held)
+    key &lt;AB06&gt; {
+        type[Group1]="FOUR_LEVEL_ALPHABETIC",
+        symbols[Group1]=[ n, N, Pointer_Button1, Pointer_Button1 ],
+        actions[Group1]=[ NoAction(), NoAction(), PtrBtn(button=1), PtrBtn(button=1) ]
+    };
+    key &lt;AB07&gt; {
+        type[Group1]="FOUR_LEVEL_ALPHABETIC",
+        symbols[Group1]=[ m, M, Pointer_Button3, Pointer_Button3 ],
+        actions[Group1]=[ NoAction(), NoAction(), PtrBtn(button=3), PtrBtn(button=3) ]
+    };
+    key &lt;AB08&gt; {  [   comma, semicolon, less, multiply ] };
+    key &lt;AB09&gt; {  [   period, colon, greater, division ] };
+    key &lt;AB10&gt; {  [   slash, question, backslash, U007C ] };
+
+    key &lt;BKSL&gt; {  [ backslash, bar  ] };
+
+    // ISO Level3 + space -&gt; Alt+Space (opens the window menu in XFCE)
+    key &lt;SPCE&gt; {
+        type[Group1]="PC_FN_LEVEL2",
+        symbols[Group1]=[ space, space ],
+        actions[Group1]=[ NoAction(), RedirectKey(key=&lt;SPCE&gt;, modifiers=Mod1, clearMods=LevelThree) ]
+    };
+
+    // Sym key (sends &lt;RALT&gt;) -&gt; ISO Level3, active while held
+    key &lt;RALT&gt; {
+        type[Group1]="ONE_LEVEL",
+        symbols[Group1]=[ ISO_Level3_Shift ]
+    };
+    modifier_map Mod5 { &lt;RALT&gt; };
+
+    // Caps Lock key -&gt; left Shift
+    key &lt;CAPS&gt; {
+        type[Group1]="ONE_LEVEL",
+        symbols[Group1]=[ Shift_L ]
+    };
+    modifier_map Shift { &lt;CAPS&gt; };      // by key name: by keysym only one key would get Shift
+
+    // Key that sends &lt;LFSH&gt; -&gt; left Ctrl
+    key &lt;LFSH&gt; {
+        type[Group1]="ONE_LEVEL",
+        symbols[Group1]=[ Control_L ]
+    };
+    modifier_map Control { &lt;LFSH&gt; };    // by key name: by keysym only one key would get Control
+
+    // Key that sends &lt;LCTL&gt; -&gt; right Shift
+    key &lt;LCTL&gt; {
+        type[Group1]="ONE_LEVEL",
+        symbols[Group1]=[ Shift_R ]
+    };
+    modifier_map Shift { &lt;LCTL&gt; };
+
+    // ISO Level3 (Sym held, or the Level3 latch) + arrows -&gt; PageUp / PageDown / Home / End.
+    // PC_FN_LEVEL2 switches on Level3 only, so Shift+arrow still selects text.
+    // It lives in types/nokia: load with  setxkbmap ... -types complete+nokia
+    key &lt;UP&gt;   { type[Group1]="PC_FN_LEVEL2", symbols[Group1]=[ Up,    Prior ] };
+    key &lt;DOWN&gt; { type[Group1]="PC_FN_LEVEL2", symbols[Group1]=[ Down,  Next  ] };
+    key &lt;LEFT&gt; { type[Group1]="PC_FN_LEVEL2", symbols[Group1]=[ Left,  Home  ] };
+    key &lt;RGHT&gt; { type[Group1]="PC_FN_LEVEL2", symbols[Group1]=[ Right, End   ] };
+
+    // ISO Level3 + Backspace -&gt; Delete
+    key &lt;BKSP&gt; { type[Group1]="PC_FN_LEVEL2", symbols[Group1]=[ BackSpace, Delete ] };
+
+    // Level3 latch: applies to the next key only (no latchToLock, so a double tap does not lock Level3)
+    key &lt;LALT&gt; {
+        type[Group1]="ONE_LEVEL",
+        symbols[Group1]=[ ISO_Level3_Latch ],
+        actions[Group1]=[ LatchMods(modifiers=LevelThree, clearLocks) ]
+    };
+};
+</pre><br>
+
+<p>
+按鍵對應
+</p>
+<pre>
+OK = Shift_Right
+tab = Tab
+SYM = ISO3
+enter = Enter
+shift = Ctrl_Left
+caps lock = Shift_Left
+
+1, !, |
+2, @
+3, #
+4, $
+5, %
+6, ^
+7, &amp;
+8, *, F9
+9, (, {
+0, ), }
+', ", `
+q, Q
+w, W
+e, E
+r, R
+t, T
+y, Y
+u, U
+i, I, Print
+Backback, Backspace, Delete
+a, A
+s, S
+d, D
+f, F
+g, G
+h, H, Move mouse left
+j, J, Move mouse up
+k, K, Move mouse down
+l, L, Move mouse right
+z, Z
+x, X
+c, C
+v, V
+b, B
+n, N, Mouse left button
+m, M, Mouse right button
+,, ;, &lt;
+., :, &gt;
+-, _, ~
+=, +
+Space, Space, Alt+Space
+/, ?
+Up, Up, PageUp
+Down, Down, PageDown
+Left, Left, Home
+Right, Right, End
+</pre><br>
+
+<p>
+第一次進入XFCE4的設定
+</p>
+<pre>
+$ xfconf-query -c accessibility -p /MouseKeys -n -t bool -s true
+$ xfconf-query -c xfwm4 -p /general/use_compositing -s false
+$ xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/Print" -r
+$ xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/&lt;Alt&gt;Print" -r
+$ xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/&lt;Shift&gt;Print" -r
+$ xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/&lt;Mod5&gt;Print" -n -t string -s "xfce4-screenshooter"
+
+Applications =&gt; Settings =&gt; Keyboard =&gt; Layout =&gt; Use system defaults
+</pre><br>
+
+<p>
+xwlbridge.c
+</p>
+<pre>
+// xwlbridge: show an X server (e.g. Xvfb) on a Wayland compositor that only
+// offers wl_shell + wl_shm (such as Sailfish OS lipstick), and forward
+// touch / pointer / keyboard input back to X through XTest.
+//
+// Build:
+//   gcc -O2 -o xwlbridge xwlbridge.c
+//       $(pkg-config --cflags --libs wayland-client x11 xext xdamage xfixes xtst)
+//
+// Usage:
+//   Xvfb :1 -screen 0 960x540x16 &amp;
+//   ./xwlbridge -d :1 -r 90
+
+#define _GNU_SOURCE
+#include &lt;errno.h&gt;
+#include &lt;poll.h&gt;
+#include &lt;signal.h&gt;
+#include &lt;stdint.h&gt;
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+#include &lt;sys/ipc.h&gt;
+#include &lt;sys/mman.h&gt;
+#include &lt;sys/shm.h&gt;
+#include &lt;time.h&gt;
+#include &lt;unistd.h&gt;
+
+#include &lt;wayland-client.h&gt;
+#include &lt;X11/Xlib.h&gt;
+#include &lt;X11/Xutil.h&gt;
+#include &lt;X11/XKBlib.h&gt;
+#include &lt;X11/extensions/XShm.h&gt;
+#include &lt;X11/extensions/Xdamage.h&gt;
+#include &lt;X11/extensions/Xfixes.h&gt;
+#include &lt;X11/extensions/XTest.h&gt;
+
+#define NUM_BUFFERS 2
+#define MAX_KEYS    256
+#define PTR_POLL_MS 30      // pointer position check while a key is held (XKB mouse keys)
+
+// Touch gestures: one finger = left button, a second finger while the first is down = right click.
+// The left press waits a moment so a two-finger tap does not also send a left click.
+#define TOUCH_WAIT_MS   150     // how long a new touch waits for a second finger
+#define TOUCH_MOVE_PX   12      // moving farther than this starts a left drag at once
+
+enum {
+    TOUCH_IDLE,                 // no finger down
+    TOUCH_PENDING,              // one finger down, left button not pressed yet
+    TOUCH_LEFT,                 // left button held (click in progress or drag)
+    TOUCH_IGNORE,               // right click sent: ignore fingers until all are lifted
+};
+
+// evdev button codes (linux/input-event-codes.h)
+#define BTN_LEFT    0x110
+#define BTN_RIGHT   0x111
+#define BTN_MIDDLE  0x112
+
+struct buffer {
+    struct wl_buffer *wl_buffer;
+    void *data;
+    int busy;
+};
+
+static struct {
+    // Wayland side
+    struct wl_display *display;
+    struct wl_registry *registry;
+    struct wl_compositor *compositor;
+    struct wl_shm *shm;
+    struct wl_shell *shell;
+    struct wl_seat *seat;
+    struct wl_surface *surface;
+    struct wl_shell_surface *shell_surface;
+    struct wl_callback *frame_cb;
+    struct wl_pointer *pointer;
+    struct wl_keyboard *keyboard;
+    struct wl_touch *touch;
+
+    struct buffer buf[NUM_BUFFERS];
+    void *pool_data;
+    size_t pool_size;
+    int out_w;              // Wayland buffer size (after rotation)
+    int out_h;
+    int out_stride;
+    uint32_t out_format;
+
+    // X side
+    Display *x;
+    Window root;
+    int screen;
+    int x_w;                // X screen size
+    int x_h;
+    int bpp;                // bytes per pixel: 2 (RGB565) or 4 (XRGB8888)
+    XImage *img;
+    XShmSegmentInfo shminfo;
+    int use_shm;
+    Damage damage;
+    int damage_event;
+    int fixes_event;
+
+    // state
+    int rotate;             // 0, 90, 270
+    int show_cursor;
+    int frame_ready;
+    int dirty;
+    int touch_id;           // first finger of the current gesture, -1 if none
+    int touch_state;        // TOUCH_*
+    int touch_fingers;      // fingers currently down
+    int touch_x0;           // where the first finger went down (surface coords)
+    int touch_y0;
+    int64_t touch_deadline; // ms: when a still-pending touch becomes a left press
+    uint8_t keys_down[MAX_KEYS];
+    int nkeys_down;         // keys currently held
+    int ptr_check;          // a key may have moved the pointer: compare its position
+    int ptr_x;              // pointer position at the last check
+    int ptr_y;
+} b = {
+    .touch_id = -1,
+    .show_cursor = 1,
+    .frame_ready = 1,
+    .dirty = 1,
+};
+
+static volatile sig_atomic_t running = 1;
+
+static void on_signal(int sig)
+{
+    running = 0;
+}
+
+// Map a point on the Wayland surface to the X screen, undoing the rotation
+static void map_to_x(int sx, int sy, int *x, int *y)
+{
+    switch (b.rotate) {
+    case 90:
+        *x = sy;
+        *y = b.x_h - 1 - sx;
+        break;
+    case 270:
+        *x = b.x_w - 1 - sy;
+        *y = sx;
+        break;
+    default:
+        *x = sx;
+        *y = sy;
+        break;
+    }
+
+    if (*x &lt; 0) *x = 0;
+    if (*y &lt; 0) *y = 0;
+    if (*x &gt;= b.x_w) *x = b.x_w - 1;
+    if (*y &gt;= b.x_h) *y = b.x_h - 1;
+}
+
+// Map a point on the X screen to the Wayland buffer (inverse of map_to_x)
+static void map_to_out(int x, int y, int *dx, int *dy)
+{
+    switch (b.rotate) {
+    case 90:
+        *dx = b.x_h - 1 - y;
+        *dy = x;
+        break;
+    case 270:
+        *dx = y;
+        *dy = b.x_w - 1 - x;
+        break;
+    default:
+        *dx = x;
+        *dy = y;
+        break;
+    }
+}
+
+static void x_motion(wl_fixed_t fx, wl_fixed_t fy)
+{
+    int x = 0, y = 0;
+
+    map_to_x(wl_fixed_to_int(fx), wl_fixed_to_int(fy), &amp;x, &amp;y);
+    XTestFakeMotionEvent(b.x, b.screen, x, y, CurrentTime);
+    if (b.show_cursor) {
+        b.dirty = 1;    // moving the pointer damages nothing, but the cursor must be redrawn
+    }
+}
+
+static void x_button(unsigned int button, int pressed)
+{
+    XTestFakeButtonEvent(b.x, button, pressed, CurrentTime);
+}
+
+static void x_key(uint32_t evdev_key, int pressed)
+{
+    if (evdev_key + 8 &gt;= MAX_KEYS) {
+        return;
+    }
+
+    // Xvfb uses the evdev XKB rules, where X keycode = evdev keycode + 8
+    int kc = evdev_key + 8;
+
+    if (pressed &amp;&amp; !b.keys_down[kc]) {
+        b.nkeys_down++;
+    }
+    else if (!pressed &amp;&amp; b.keys_down[kc]) {
+        b.nkeys_down--;
+    }
+    b.keys_down[kc] = pressed;
+    XTestFakeKeyEvent(b.x, kc, pressed, CurrentTime);
+
+    // With XKB mouse keys a key can move the pointer, which damages nothing on screen
+    if (b.show_cursor) {
+        b.ptr_check = 1;
+    }
+}
+
+static void x_release_all_keys(void)
+{
+    for (int k = 0; k &lt; MAX_KEYS; k++) {
+        if (b.keys_down[k]) {
+            XTestFakeKeyEvent(b.x, k, False, CurrentTime);
+            b.keys_down[k] = 0;
+        }
+    }
+    b.nkeys_down = 0;
+}
+
+// Redraw the cursor when the pointer moved without any input from us (XKB mouse keys)
+static void check_pointer(void)
+{
+    Window root = 0, child = 0;
+    int rx = 0, ry = 0, wx = 0, wy = 0;
+    unsigned int mask = 0;
+
+    if (!b.show_cursor || !b.ptr_check) {
+        return;
+    }
+
+    // XQueryPointer is a round trip, so the key events sent before it are already handled
+    if (XQueryPointer(b.x, b.root, &amp;root, &amp;child, &amp;rx, &amp;ry, &amp;wx, &amp;wy, &amp;mask) &amp;&amp;
+        ((rx != b.ptr_x) || (ry != b.ptr_y))) {
+        b.ptr_x = rx;
+        b.ptr_y = ry;
+        b.dirty = 1;
+    }
+
+    if (b.nkeys_down == 0) {
+        b.ptr_check = 0;    // the check after the last key release was the final one
+    }
+}
+
+// ---------------------------------------------------------------- touch
+
+static int64_t now_ms(void)
+{
+    struct timespec ts;
+
+    clock_gettime(CLOCK_MONOTONIC, &amp;ts);
+    return (int64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+}
+
+static void touch_right_click(void)
+{
+    if (b.touch_state == TOUCH_LEFT) {
+        x_button(1, False);     // the second finger came late: end the left press first
+    }
+    x_button(3, True);
+    x_button(3, False);
+    b.touch_state = TOUCH_IGNORE;
+}
+
+// Called from the main loop: a single finger held long enough becomes a left press
+static void touch_check_timeout(void)
+{
+    if ((b.touch_state == TOUCH_PENDING) &amp;&amp; (now_ms() &gt;= b.touch_deadline)) {
+        x_button(1, True);
+        b.touch_state = TOUCH_LEFT;
+    }
+}
+
+static int touch_poll_timeout(void)
+{
+    int64_t left = 0;
+
+    if (b.touch_state != TOUCH_PENDING) {
+        return -1;
+    }
+    left = b.touch_deadline - now_ms();
+    return (left &gt; 0) ? (int)left : 0;
+}
+
+static void touch_down(void *dat, struct wl_touch *t, uint32_t serial, uint32_t time,
+                       struct wl_surface *surf, int32_t id, wl_fixed_t fx, wl_fixed_t fy)
+{
+    b.touch_fingers++;
+
+    if (b.touch_fingers &gt; 1) {
+        if ((b.touch_state == TOUCH_PENDING) || (b.touch_state == TOUCH_LEFT)) {
+            touch_right_click();
+        }
+        return;
+    }
+
+    b.touch_id = id;
+    b.touch_x0 = wl_fixed_to_int(fx);
+    b.touch_y0 = wl_fixed_to_int(fy);
+    b.touch_deadline = now_ms() + TOUCH_WAIT_MS;
+    b.touch_state = TOUCH_PENDING;
+    x_motion(fx, fy);
+}
+
+static void touch_up(void *dat, struct wl_touch *t, uint32_t serial, uint32_t time, int32_t id)
+{
+    if (b.touch_fingers &gt; 0) {
+        b.touch_fingers--;
+    }
+
+    if (id == b.touch_id) {
+        if (b.touch_state == TOUCH_PENDING) {
+            x_button(1, True);      // quick tap
+            x_button(1, False);
+        }
+        else if (b.touch_state == TOUCH_LEFT) {
+            x_button(1, False);
+        }
+        b.touch_id = -1;
+        b.touch_state = TOUCH_IGNORE;
+    }
+
+    if (b.touch_fingers == 0) {
+        b.touch_id = -1;
+        b.touch_state = TOUCH_IDLE;
+    }
+}
+
+static void touch_motion(void *dat, struct wl_touch *t, uint32_t time, int32_t id,
+                         wl_fixed_t fx, wl_fixed_t fy)
+{
+    if (id != b.touch_id) {
+        return;
+    }
+
+    if (b.touch_state == TOUCH_PENDING) {
+        int dx = wl_fixed_to_int(fx) - b.touch_x0;
+        int dy = wl_fixed_to_int(fy) - b.touch_y0;
+
+        if ((dx * dx + dy * dy) &lt;= (TOUCH_MOVE_PX * TOUCH_MOVE_PX)) {
+            return;                 // finger jitter: keep the pointer where the touch started
+        }
+        x_button(1, True);          // a real move: start a left drag now
+        b.touch_state = TOUCH_LEFT;
+    }
+
+    if (b.touch_state == TOUCH_LEFT) {
+        x_motion(fx, fy);
+    }
+}
+
+static void touch_frame(void *dat, struct wl_touch *t)
+{
+}
+
+static void touch_cancel(void *dat, struct wl_touch *t)
+{
+    if (b.touch_state == TOUCH_LEFT) {
+        x_button(1, False);
+    }
+    b.touch_id = -1;
+    b.touch_fingers = 0;
+    b.touch_state = TOUCH_IDLE;
+}
+
+static const struct wl_touch_listener touch_listener = {
+    .down = touch_down,
+    .up = touch_up,
+    .motion = touch_motion,
+    .frame = touch_frame,
+    .cancel = touch_cancel,
+};
+
+// -------------------------------------------------------------- pointer
+
+static void pointer_enter(void *dat, struct wl_pointer *p, uint32_t serial,
+                          struct wl_surface *surf, wl_fixed_t fx, wl_fixed_t fy)
+{
+    x_motion(fx, fy);
+}
+
+static void pointer_leave(void *dat, struct wl_pointer *p, uint32_t serial, struct wl_surface *surf)
+{
+}
+
+static void pointer_motion(void *dat, struct wl_pointer *p, uint32_t time, wl_fixed_t fx, wl_fixed_t fy)
+{
+    x_motion(fx, fy);
+}
+
+static void pointer_button(void *dat, struct wl_pointer *p, uint32_t serial, uint32_t time,
+                           uint32_t button, uint32_t state)
+{
+    unsigned int xb = 0;
+
+    switch (button) {
+    case BTN_LEFT:   xb = 1; break;
+    case BTN_MIDDLE: xb = 2; break;
+    case BTN_RIGHT:  xb = 3; break;
+    default:         return;
+    }
+    x_button(xb, state == WL_POINTER_BUTTON_STATE_PRESSED);
+}
+
+static void pointer_axis(void *dat, struct wl_pointer *p, uint32_t time, uint32_t axis, wl_fixed_t value)
+{
+    unsigned int xb = 0;
+
+    if (axis == WL_POINTER_AXIS_VERTICAL_SCROLL) {
+        xb = (value &lt; 0) ? 4 : 5;
+    }
+    else {
+        xb = (value &lt; 0) ? 6 : 7;
+    }
+    x_button(xb, True);
+    x_button(xb, False);
+}
+
+static const struct wl_pointer_listener pointer_listener = {
+    .enter = pointer_enter,
+    .leave = pointer_leave,
+    .motion = pointer_motion,
+    .button = pointer_button,
+    .axis = pointer_axis,
+};
+
+// ------------------------------------------------------------- keyboard
+
+static void kb_keymap(void *dat, struct wl_keyboard *k, uint32_t format, int32_t fd, uint32_t size)
+{
+    close(fd);      // not used: raw evdev codes are forwarded
+}
+
+static void kb_enter(void *dat, struct wl_keyboard *k, uint32_t serial,
+                     struct wl_surface *surf, struct wl_array *keys)
+{
+}
+
+static void kb_leave(void *dat, struct wl_keyboard *k, uint32_t serial, struct wl_surface *surf)
+{
+    x_release_all_keys();
+}
+
+static void kb_key(void *dat, struct wl_keyboard *k, uint32_t serial, uint32_t time,
+                   uint32_t key, uint32_t state)
+{
+    x_key(key, state == WL_KEYBOARD_KEY_STATE_PRESSED);
+}
+
+static void kb_modifiers(void *dat, struct wl_keyboard *k, uint32_t serial, uint32_t dep,
+                         uint32_t latched, uint32_t locked, uint32_t group)
+{
+    // X tracks modifiers itself from the forwarded Shift/Ctrl/Alt key events
+}
+
+static const struct wl_keyboard_listener keyboard_listener = {
+    .keymap = kb_keymap,
+    .enter = kb_enter,
+    .leave = kb_leave,
+    .key = kb_key,
+    .modifiers = kb_modifiers,
+};
+
+// ----------------------------------------------------------------- seat
+
+static void seat_caps(void *dat, struct wl_seat *seat, uint32_t caps)
+{
+    if ((caps &amp; WL_SEAT_CAPABILITY_TOUCH) &amp;&amp; !b.touch) {
+        b.touch = wl_seat_get_touch(seat);
+        wl_touch_add_listener(b.touch, &amp;touch_listener, NULL);
+    }
+    if ((caps &amp; WL_SEAT_CAPABILITY_POINTER) &amp;&amp; !b.pointer) {
+        b.pointer = wl_seat_get_pointer(seat);
+        wl_pointer_add_listener(b.pointer, &amp;pointer_listener, NULL);
+    }
+    if ((caps &amp; WL_SEAT_CAPABILITY_KEYBOARD) &amp;&amp; !b.keyboard) {
+        b.keyboard = wl_seat_get_keyboard(seat);
+        wl_keyboard_add_listener(b.keyboard, &amp;keyboard_listener, NULL);
+    }
+}
+
+static void seat_name(void *dat, struct wl_seat *seat, const char *name)
+{
+}
+
+static const struct wl_seat_listener seat_listener = {
+    .capabilities = seat_caps,
+    .name = seat_name,
+};
+
+// ------------------------------------------------- registry, shell, buffers
+
+static void registry_global(void *dat, struct wl_registry *reg, uint32_t id, const char *intf, uint32_t ver)
+{
+    if (strcmp(intf, "wl_compositor") == 0) {
+        b.compositor = wl_registry_bind(reg, id, &amp;wl_compositor_interface, 1);
+    }
+    else if (strcmp(intf, "wl_shm") == 0) {
+        b.shm = wl_registry_bind(reg, id, &amp;wl_shm_interface, 1);
+    }
+    else if (strcmp(intf, "wl_shell") == 0) {
+        b.shell = wl_registry_bind(reg, id, &amp;wl_shell_interface, 1);
+    }
+    else if (strcmp(intf, "wl_seat") == 0) {
+        // v3 keeps the listeners above complete (no frame/axis_source events)
+        b.seat = wl_registry_bind(reg, id, &amp;wl_seat_interface, (ver &lt; 3) ? ver : 3);
+        wl_seat_add_listener(b.seat, &amp;seat_listener, NULL);
+    }
+}
+
+static void registry_remove(void *dat, struct wl_registry *reg, uint32_t id)
+{
+}
+
+static const struct wl_registry_listener registry_listener = {
+    .global = registry_global,
+    .global_remove = registry_remove,
+};
+
+static void shell_ping(void *dat, struct wl_shell_surface *ss, uint32_t serial)
+{
+    wl_shell_surface_pong(ss, serial);
+}
+
+static void shell_configure(void *dat, struct wl_shell_surface *ss, uint32_t edges, int32_t w, int32_t h)
+{
+}
+
+static void shell_popup_done(void *dat, struct wl_shell_surface *ss)
+{
+}
+
+static const struct wl_shell_surface_listener shell_surface_listener = {
+    .ping = shell_ping,
+    .configure = shell_configure,
+    .popup_done = shell_popup_done,
+};
+
+static void buffer_release(void *dat, struct wl_buffer *wb)
+{
+    ((struct buffer *)dat)-&gt;busy = 0;
+}
+
+static const struct wl_buffer_listener buffer_listener = {
+    .release = buffer_release,
+};
+
+static void frame_done(void *dat, struct wl_callback *cb, uint32_t time)
+{
+    wl_callback_destroy(cb);
+    b.frame_cb = NULL;
+    b.frame_ready = 1;
+}
+
+static const struct wl_callback_listener frame_listener = {
+    .done = frame_done,
+};
+
+static int create_buffers(void)
+{
+    char path[] = "/tmp/xwlbridge-XXXXXX";
+    size_t one = (size_t)b.out_stride * b.out_h;
+    struct wl_shm_pool *pool = NULL;
+    int fd = mkstemp(path);
+
+    if (fd &lt; 0) {
+        perror("mkstemp");
+        return -1;
+    }
+    unlink(path);   // the fd stays valid; nothing is left behind in /tmp
+
+    b.pool_size = one * NUM_BUFFERS;
+    if (ftruncate(fd, b.pool_size) &lt; 0) {
+        perror("ftruncate");
+        close(fd);
+        return -1;
+    }
+
+    b.pool_data = mmap(NULL, b.pool_size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+    if (b.pool_data == MAP_FAILED) {
+        perror("mmap");
+        close(fd);
+        return -1;
+    }
+
+    pool = wl_shm_create_pool(b.shm, fd, b.pool_size);
+    for (int i = 0; i &lt; NUM_BUFFERS; i++) {
+        b.buf[i].data = (uint8_t *)b.pool_data + one * i;
+        b.buf[i].wl_buffer = wl_shm_pool_create_buffer(pool, one * i, b.out_w, b.out_h,
+                                                       b.out_stride, b.out_format);
+        wl_buffer_add_listener(b.buf[i].wl_buffer, &amp;buffer_listener, &amp;b.buf[i]);
+    }
+    wl_shm_pool_destroy(pool);
+    close(fd);
+    return 0;
+}
+
+// ---------------------------------------------------------------- X side
+
+static int init_x(const char *name)
+{
+    int dmg_err = 0;
+    int ev = 0, er = 0, maj = 0, min = 0;
+    XWindowAttributes attr;
+
+    b.x = XOpenDisplay(name);
+    if (!b.x) {
+        fprintf(stderr, "cannot open X display %s\n", name ? name : "$DISPLAY");
+        return -1;
+    }
+
+    b.screen = DefaultScreen(b.x);
+    b.root = RootWindow(b.x, b.screen);
+    XGetWindowAttributes(b.x, b.root, &amp;attr);
+    b.x_w = attr.width;
+    b.x_h = attr.height;
+
+    if (!XTestQueryExtension(b.x, &amp;ev, &amp;er, &amp;maj, &amp;min)) {
+        fprintf(stderr, "X server has no XTEST extension\n");
+        return -1;
+    }
+    if (!XDamageQueryExtension(b.x, &amp;b.damage_event, &amp;dmg_err)) {
+        fprintf(stderr, "X server has no DAMAGE extension\n");
+        return -1;
+    }
+    b.damage = XDamageCreate(b.x, b.root, XDamageReportNonEmpty);
+
+    if (b.show_cursor) {
+        int fixes_err = 0;
+
+        if (XFixesQueryExtension(b.x, &amp;b.fixes_event, &amp;fixes_err)) {
+            // redraw when an application changes the cursor shape
+            XFixesSelectCursorInput(b.x, b.root, XFixesDisplayCursorNotifyMask);
+        }
+        else {
+            fprintf(stderr, "X server has no XFIXES extension, cursor disabled\n");
+            b.show_cursor = 0;
+        }
+    }
+
+    // Turn on XKB mouse keys, so keymap actions such as MovePtr() and PtrBtn() take effect
+    if (!XkbChangeEnabledControls(b.x, XkbUseCoreKbd, XkbMouseKeysMask, XkbMouseKeysMask)) {
+        fprintf(stderr, "cannot enable XKB mouse keys\n");
+    }
+
+    b.use_shm = XShmQueryExtension(b.x);
+    if (b.use_shm) {
+        b.img = XShmCreateImage(b.x, attr.visual, attr.depth, ZPixmap, NULL, &amp;b.shminfo, b.x_w, b.x_h);
+        b.shminfo.shmid = shmget(IPC_PRIVATE, b.img-&gt;bytes_per_line * b.img-&gt;height, IPC_CREAT | 0600);
+        if (b.shminfo.shmid &lt; 0) {
+            perror("shmget (falling back to XGetImage)");
+            XDestroyImage(b.img);
+            b.img = NULL;
+            b.use_shm = 0;
+        }
+        else {
+            b.shminfo.shmaddr = b.img-&gt;data = shmat(b.shminfo.shmid, NULL, 0);
+            b.shminfo.readOnly = False;
+            XShmAttach(b.x, &amp;b.shminfo);
+            XSync(b.x, False);
+            shmctl(b.shminfo.shmid, IPC_RMID, NULL);    // freed once both sides detach
+        }
+    }
+
+    switch (attr.depth) {
+    case 16:
+        b.bpp = 2;
+        b.out_format = WL_SHM_FORMAT_RGB565;
+        break;
+    case 24:
+    case 32:
+        b.bpp = 4;
+        b.out_format = WL_SHM_FORMAT_XRGB8888;
+        break;
+    default:
+        fprintf(stderr, "unsupported X depth %d (use 16 or 24)\n", attr.depth);
+        return -1;
+    }
+
+    if ((b.rotate == 90) || (b.rotate == 270)) {
+        b.out_w = b.x_h;
+        b.out_h = b.x_w;
+    }
+    else {
+        b.out_w = b.x_w;
+        b.out_h = b.x_h;
+    }
+    b.out_stride = b.out_w * b.bpp;
+
+    printf("X %dx%d depth %d (%s), Wayland buffer %dx%d, rotate %d\n",
+           b.x_w, b.x_h, attr.depth, b.use_shm ? "MIT-SHM" : "XGetImage",
+           b.out_w, b.out_h, b.rotate);
+    return 0;
+}
+
+static XImage *grab_x(void)
+{
+    if (b.use_shm) {
+        XShmGetImage(b.x, b.root, b.img, 0, 0, AllPlanes);
+        return b.img;
+    }
+    return XGetImage(b.x, b.root, 0, 0, b.x_w, b.x_h, AllPlanes, ZPixmap);
+}
+
+static void copy_frame(const XImage *img, uint8_t *dst)
+{
+    const int bpp = b.bpp;
+    const int sstride = img-&gt;bytes_per_line;
+    const uint8_t *src = (const uint8_t *)img-&gt;data;
+
+    if (b.rotate == 0) {
+        for (int y = 0; y &lt; b.x_h; y++) {
+            memcpy(dst + y * b.out_stride, src + y * sstride, b.x_w * bpp);
+        }
+        return;
+    }
+
+    // Walk the destination row by row; the source is read column-wise
+    for (int dy = 0; dy &lt; b.out_h; dy++) {
+        uint8_t *d = dst + dy * b.out_stride;
+
+        for (int dx = 0; dx &lt; b.out_w; dx++) {
+            int sx = 0, sy = 0;
+
+            if (b.rotate == 90) {       // dst(dx, dy) = src(dy, x_h - 1 - dx)
+                sx = dy;
+                sy = b.x_h - 1 - dx;
+            }
+            else {                      // 270: dst(dx, dy) = src(x_w - 1 - dy, dx)
+                sx = b.x_w - 1 - dy;
+                sy = dx;
+            }
+
+            if (bpp == 2) {
+                ((uint16_t *)d)[dx] = *(const uint16_t *)(src + sy * sstride + sx * 2);
+            }
+            else {
+                ((uint32_t *)d)[dx] = *(const uint32_t *)(src + sy * sstride + sx * 4);
+            }
+        }
+    }
+}
+
+// Blend one premultiplied ARGB pixel over the buffer pixel at (dx, dy)
+static void blend_pixel(uint8_t *dst, int dx, int dy, uint32_t argb)
+{
+    uint32_t a = argb &gt;&gt; 24;
+    uint32_t ia = 255 - a;
+    uint32_t sr = (argb &gt;&gt; 16) &amp; 0xff;
+    uint32_t sg = (argb &gt;&gt; 8) &amp; 0xff;
+    uint32_t sb = argb &amp; 0xff;
+    uint8_t *p = dst + dy * b.out_stride + dx * b.bpp;
+
+    if (b.bpp == 2) {
+        uint16_t c = *(uint16_t *)p;
+        uint32_t r = (c &gt;&gt; 11) &amp; 0x1f;
+        uint32_t g = (c &gt;&gt; 5) &amp; 0x3f;
+        uint32_t bl = c &amp; 0x1f;
+
+        r = sr + (((r &lt;&lt; 3) | (r &gt;&gt; 2)) * ia) / 255;
+        g = sg + (((g &lt;&lt; 2) | (g &gt;&gt; 4)) * ia) / 255;
+        bl = sb + (((bl &lt;&lt; 3) | (bl &gt;&gt; 2)) * ia) / 255;
+        *(uint16_t *)p = ((r &gt;&gt; 3) &lt;&lt; 11) | ((g &gt;&gt; 2) &lt;&lt; 5) | (bl &gt;&gt; 3);
+    }
+    else {
+        uint32_t c = *(uint32_t *)p;
+        uint32_t r = sr + (((c &gt;&gt; 16) &amp; 0xff) * ia) / 255;
+        uint32_t g = sg + (((c &gt;&gt; 8) &amp; 0xff) * ia) / 255;
+        uint32_t bl = sb + ((c &amp; 0xff) * ia) / 255;
+
+        *(uint32_t *)p = (r &lt;&lt; 16) | (g &lt;&lt; 8) | bl;
+    }
+}
+
+// Xvfb's cursor is not part of the grabbed image, so draw it on top of the frame
+static void draw_cursor(uint8_t *dst)
+{
+    XFixesCursorImage *ci = XFixesGetCursorImage(b.x);
+
+    if (!ci) {
+        return;
+    }
+
+    for (int cy = 0; cy &lt; ci-&gt;height; cy++) {
+        for (int cx = 0; cx &lt; ci-&gt;width; cx++) {
+            int dx = 0, dy = 0;
+            int x = ci-&gt;x - ci-&gt;xhot + cx;
+            int y = ci-&gt;y - ci-&gt;yhot + cy;
+            // pixels are 32-bit ARGB values stored in unsigned long (64 bits on 64-bit systems)
+            uint32_t argb = (uint32_t)ci-&gt;pixels[cy * ci-&gt;width + cx];
+
+            if (((argb &gt;&gt; 24) == 0) || (x &lt; 0) || (y &lt; 0) || (x &gt;= b.x_w) || (y &gt;= b.x_h)) {
+                continue;
+            }
+            map_to_out(x, y, &amp;dx, &amp;dy);
+            blend_pixel(dst, dx, dy, argb);
+        }
+    }
+    XFree(ci);
+}
+
+static void present(void)
+{
+    XImage *img = NULL;
+    struct buffer *buf = NULL;
+
+    for (int i = 0; i &lt; NUM_BUFFERS; i++) {
+        if (!b.buf[i].busy) {
+            buf = &amp;b.buf[i];
+            break;
+        }
+    }
+    if (!buf) {
+        return;     // compositor still holds both buffers; retry after a release
+    }
+
+    // Clear the damage before grabbing, so changes made during the grab are reported again
+    XDamageSubtract(b.x, b.damage, None, None);
+    b.dirty = 0;
+
+    img = grab_x();
+    if (!img) {
+        return;
+    }
+    copy_frame(img, buf-&gt;data);
+    if (!b.use_shm) {
+        XDestroyImage(img);
+    }
+    if (b.show_cursor) {
+        draw_cursor(buf-&gt;data);
+    }
+
+    buf-&gt;busy = 1;
+    b.frame_ready = 0;
+    b.frame_cb = wl_surface_frame(b.surface);
+    wl_callback_add_listener(b.frame_cb, &amp;frame_listener, NULL);
+    wl_surface_attach(b.surface, buf-&gt;wl_buffer, 0, 0);
+    wl_surface_damage(b.surface, 0, 0, b.out_w, b.out_h);
+    wl_surface_commit(b.surface);
+}
+
+static void handle_x_events(void)
+{
+    while (XPending(b.x)) {
+        XEvent ev;
+
+        XNextEvent(b.x, &amp;ev);
+        if (ev.type == b.damage_event + XDamageNotify) {
+            b.dirty = 1;
+        }
+        else if (b.show_cursor &amp;&amp; (ev.type == b.fixes_event + XFixesCursorNotify)) {
+            b.dirty = 1;
+        }
+    }
+}
+
+// ----------------------------------------------------------------- main
+
+static void usage(const char *prog)
+{
+    fprintf(stderr, "usage: %s [-d display] [-r 0|90|270] [-n]\n"
+                    "  -n  do not draw the mouse cursor\n", prog);
+}
+
+int main(int argc, char **argv)
+{
+    int opt = 0;
+    const char *xname = NULL;
+    struct sigaction sa = { 0 };
+
+    while ((opt = getopt(argc, argv, "d:r:nh")) != -1) {
+        switch (opt) {
+        case 'd':
+            xname = optarg;
+            break;
+        case 'n':
+            b.show_cursor = 0;
+            break;
+        case 'r':
+            b.rotate = atoi(optarg);
+            if ((b.rotate != 0) &amp;&amp; (b.rotate != 90) &amp;&amp; (b.rotate != 270)) {
+                usage(argv[0]);
+                return 1;
+            }
+            break;
+        default:
+            usage(argv[0]);
+            return 1;
+        }
+    }
+
+    sa.sa_handler = on_signal;     // no SA_RESTART: poll() returns EINTR on Ctrl+C
+    sigaction(SIGINT, &amp;sa, NULL);
+    sigaction(SIGTERM, &amp;sa, NULL);
+
+    if (init_x(xname) &lt; 0) {
+        return 1;
+    }
+
+    b.display = wl_display_connect(NULL);
+    if (!b.display) {
+        fprintf(stderr, "cannot connect to Wayland (check XDG_RUNTIME_DIR / WAYLAND_DISPLAY)\n");
+        return 1;
+    }
+    b.registry = wl_display_get_registry(b.display);
+    wl_registry_add_listener(b.registry, &amp;registry_listener, NULL);
+    wl_display_roundtrip(b.display);
+    wl_display_roundtrip(b.display);    // second pass delivers wl_seat capabilities
+
+    if (!b.compositor || !b.shm || !b.shell) {
+        fprintf(stderr, "compositor lacks wl_compositor / wl_shm / wl_shell\n");
+        return 1;
+    }
+
+    b.surface = wl_compositor_create_surface(b.compositor);
+    b.shell_surface = wl_shell_get_shell_surface(b.shell, b.surface);
+    wl_shell_surface_add_listener(b.shell_surface, &amp;shell_surface_listener, NULL);
+    wl_shell_surface_set_title(b.shell_surface, "xwlbridge");
+    wl_shell_surface_set_toplevel(b.shell_surface);
+
+    if (create_buffers() &lt; 0) {
+        return 1;
+    }
+
+    while (running) {
+        struct pollfd pfd[2];
+        int timeout = -1;
+
+        if (b.dirty &amp;&amp; b.frame_ready) {
+            present();
+        }
+
+        while (wl_display_prepare_read(b.display) != 0) {
+            wl_display_dispatch_pending(b.display);
+        }
+        wl_display_flush(b.display);
+        XFlush(b.x);
+
+        // after the dispatch above, so a touch that just went down is counted
+        timeout = touch_poll_timeout();     // -1 unless a touch waits for a second finger
+        if (b.show_cursor &amp;&amp; (b.nkeys_down &gt; 0) &amp;&amp; ((timeout &lt; 0) || (timeout &gt; PTR_POLL_MS))) {
+            timeout = PTR_POLL_MS;          // a held key may keep moving the pointer
+        }
+        if (XPending(b.x)) {
+            timeout = 0;    // Xlib already queued events
+        }
+
+        pfd[0].fd = wl_display_get_fd(b.display);
+        pfd[0].events = POLLIN;
+        pfd[1].fd = ConnectionNumber(b.x);
+        pfd[1].events = POLLIN;
+
+        if (poll(pfd, 2, timeout) &lt; 0) {
+            wl_display_cancel_read(b.display);
+            if (errno == EINTR) {
+                continue;
+            }
+            perror("poll");
+            break;
+        }
+
+        if (pfd[0].revents &amp; POLLIN) {
+            if (wl_display_read_events(b.display) &lt; 0) {
+                fprintf(stderr, "lost Wayland connection\n");
+                break;
+            }
+        }
+        else {
+            wl_display_cancel_read(b.display);
+        }
+        if (wl_display_dispatch_pending(b.display) &lt; 0) {
+            fprintf(stderr, "Wayland error\n");
+            break;
+        }
+        if (pfd[0].revents &amp; (POLLHUP | POLLERR)) {
+            fprintf(stderr, "Wayland connection closed\n");
+            break;
+        }
+
+        touch_check_timeout();
+        check_pointer();
+        handle_x_events();
+        XFlush(b.x);        // send XTest events produced by input handlers
+    }
+
+    x_release_all_keys();
+    if (b.touch_state == TOUCH_LEFT) {
+        x_button(1, False);
+    }
+    XFlush(b.x);
+
+    if (b.frame_cb) wl_callback_destroy(b.frame_cb);
+    for (int i = 0; i &lt; NUM_BUFFERS; i++) {
+        wl_buffer_destroy(b.buf[i].wl_buffer);
+    }
+    munmap(b.pool_data, b.pool_size);
+    if (b.touch) wl_touch_destroy(b.touch);
+    if (b.pointer) wl_pointer_destroy(b.pointer);
+    if (b.keyboard) wl_keyboard_destroy(b.keyboard);
+    if (b.seat) wl_seat_destroy(b.seat);
+    wl_shell_surface_destroy(b.shell_surface);
+    wl_surface_destroy(b.surface);
+    wl_shell_destroy(b.shell);
+    wl_shm_destroy(b.shm);
+    wl_compositor_destroy(b.compositor);
+    wl_registry_destroy(b.registry);
+    wl_display_disconnect(b.display);
+
+    XDamageDestroy(b.x, b.damage);
+    if (b.use_shm) {
+        XShmDetach(b.x, &amp;b.shminfo);
+        XDestroyImage(b.img);
+        shmdt(b.shminfo.shmaddr);
+    }
+    XCloseDisplay(b.x);
+    return 0;
+}
+</pre>
+
+<!-- tail -->
+<br>
+</div>
+
+</div>
+</div>
+</body>
+</html>
