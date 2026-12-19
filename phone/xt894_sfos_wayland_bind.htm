@@ -88,37 +88,38 @@ main.c
 #include &lt;stdio.h&gt;
 #include &lt;string.h&gt;
 #include &lt;wayland-client.h&gt;
-   
-struct wl_compositor *comp = NULL;
-   
+    
+struct wl_compositor *compositor = NULL;
+    
 void cb_handle(void *dat, struct wl_registry *reg, uint32_t id, const char *intf, uint32_t ver)
 {
     if (strcmp(intf, "wl_compositor") == 0) {
-        comp = wl_registry_bind(reg, id, &amp;wl_compositor_interface, 3);
+        compositor = wl_registry_bind(reg, id, &amp;wl_compositor_interface, 1);
     }
 }
-    
+     
 void cb_remove(void *dat, struct wl_registry *reg, uint32_t id)
 {
 }
-    
+     
 int main(int argc, char **argv)
 {
-    struct wl_display *dis = wl_display_connect(NULL);
-    struct wl_registry *reg = wl_display_get_registry(dis);
+    struct wl_display *display = wl_display_connect(NULL);
+    struct wl_registry *registry = wl_display_get_registry(display);
     struct wl_registry_listener cb = {
         .global = cb_handle,
         .global_remove = cb_remove
     };
-    
-    wl_registry_add_listener(reg, &amp;cb, NULL);
-    wl_display_dispatch(dis);
-    wl_display_roundtrip(dis);
-    printf("comp=0x%08x\n", comp);
- 
-    wl_registry_destroy(reg);
-    wl_compositor_destroy(comp);
-    wl_display_disconnect(dis);
+     
+    wl_registry_add_listener(registry, &amp;cb, NULL);
+    wl_display_dispatch(display);
+    wl_display_roundtrip(display);
+    printf("Wayland Compositor = %p\n", compositor);
+  
+    wl_registry_destroy(registry);
+    wl_compositor_destroy(compositor);
+    wl_display_disconnect(display);
+
     return 0;
 }
 </pre><br>
@@ -129,7 +130,7 @@ int main(int argc, char **argv)
 <pre>
 $ gcc main.c -o main -lwayland-client
 $ ./main
-    comp=0x016a4b18
+    Wayland Compositor = 0x201ab18
 </pre>
 
 <!-- tail -->

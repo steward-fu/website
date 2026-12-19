@@ -85,130 +85,187 @@ https://bugaevc.gitbooks.io/writing-wayland-clients/content/<br><br>
 main.c
 </p>
 <pre class="brush:cpp">
-#include &lt;stdint.h&gt;
+#include &lt;time.h&gt;
 #include &lt;stdio.h&gt;
-#include &lt;string.h&gt;
-#include &lt;sys/mman.h&gt;
-#include &lt;syscall.h&gt;
-#include &lt;unistd.h&gt;
 #include &lt;fcntl.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;stdint.h&gt;
+#include &lt;string.h&gt;
+#include &lt;unistd.h&gt;
+#include &lt;syscall.h&gt;
+#include &lt;sys/mman.h&gt;
+
 #include &lt;wayland-client.h&gt;
-  
+   
 #define WIDTH       560
 #define HEIGHT      960
 #define STRIDE      (WIDTH * 2)
 #define SIZE        (STRIDE * HEIGHT)
 #define SHM_NAME    "/tmp/shm"
 
-uint16_t *addr = NULL;
-struct wl_shm *shm = NULL;
-struct wl_buffer *buf = NULL;
-struct wl_shell *shell = NULL;
-struct wl_display *dis = NULL;
-struct wl_surface *surf = NULL;
-struct wl_registry *reg = NULL;
-struct wl_shm_pool *pool = NULL;
-struct wl_callback *frame = NULL;
-struct wl_compositor *comp = NULL;
-struct wl_shell_surface *shell_surf = NULL;
- 
+struct {
+    struct wl_shm *shm;
+    struct wl_buffer *buffer;
+    struct wl_shell *shell;
+    struct wl_display *display;
+    struct wl_surface *surface;
+    struct wl_registry *registry;
+    struct wl_shm_pool *shm_pool;
+    struct wl_callback *callback;
+    struct wl_compositor *compositor;
+    struct wl_shell_surface *shell_surface;
+
+    struct { 
+        int fd;
+        uint16_t *addr;
+    } mmap;
+} wl = { 0 };
+  
 void cb_remove(void *dat, struct wl_registry *reg, uint32_t id);
 void cb_redraw(void *dat, struct wl_callback *cb, uint32_t time);
 void cb_handle(void *dat, struct wl_registry *reg, uint32_t id, const char *intf, uint32_t ver);
+
+static int running = 1;
+static struct timespec start_ts = { 0 };
  
+static double elapsed_sec(void)
+{
+    struct timespec now;
+ 
+    clock_gettime(CLOCK_MONOTONIC, &amp;now);
+    return (now.tv_sec - start_ts.tv_sec) +
+           (now.tv_nsec - start_ts.tv_nsec) / 1e9;
+}
+
+static int save_ppm(const char *path, const uint16_t *src, int w, int h)
+{
+    FILE *fp = fopen(path, "wb");
+
+    if (!fp) {
+        return -1;
+    }
+ 
+    fprintf(fp, "P6\n%d %d\n255\n", w, h);
+    for (int i = 0; i &lt; w * h; i++) {
+        uint16_t c = src[i];
+        uint8_t r = (c &gt;&gt; 11) &amp; 0x1f;
+        uint8_t g = (c &gt;&gt; 5)  &amp; 0x3f;
+        uint8_t b =  c &amp; 0x1f;
+        uint8_t rgb[3] = {
+            (r &lt;&lt; 3) | (r &gt;&gt; 2), // 5 bit -&gt; 8 bit
+            (g &lt;&lt; 2) | (g &gt;&gt; 4), // 6 bit -&gt; 8 bit
+            (b &lt;&lt; 3) | (b &gt;&gt; 2),
+        };
+        fwrite(rgb, 1, 3, fp);
+    }
+    fclose(fp);
+    system("convert shot.ppm shot.png");
+ 
+    return 0;
+}
+  
 const struct wl_callback_listener cb_frame = {
     cb_redraw
 };
- 
+  
 struct wl_registry_listener cb_global = {
     .global = cb_handle,
     .global_remove = cb_remove
 };
-  
+   
 void cb_redraw(void *dat, struct wl_callback *cb, uint32_t time)
 {
     static int cnt = 0;
-    wl_callback_destroy(frame);
-    wl_surface_damage(surf, 0, 0, WIDTH, HEIGHT);
- 
+
+    wl_callback_destroy(wl.callback);
+    wl_surface_damage(wl.surface, 0, 0, WIDTH, HEIGHT);
+  
     int x = 0, y = 0;
-    uint16_t *p = addr;
-    uint16_t col[] = {0xf800, 0x7e0, 0x1f};
+    uint16_t *p = wl.mmap.addr;
+    uint16_t col[] = { 0xf800, 0x7e0, 0x1f };
+
     for (y = 0; y &lt; HEIGHT; y++) {
         for (x = 0; x &lt; WIDTH; x++) {
             *p++ = col[cnt % 3];
         }
     }
     cnt+= 1;
- 
-    frame = wl_surface_frame(surf);
-    wl_surface_attach(surf, buf, 0, 0);
-    wl_callback_add_listener(frame, &amp;cb_frame, NULL);
-    wl_surface_commit(surf);
+
+    if (running &amp;&amp; (elapsed_sec() &gt;= 3.0)) {
+        save_ppm("shot.ppm", wl.mmap.addr, WIDTH, HEIGHT);
+        running = 0;
+    }
+  
+    wl.callback = wl_surface_frame(wl.surface);
+    wl_surface_attach(wl.surface, wl.buffer, 0, 0);
+    wl_callback_add_listener(wl.callback, &amp;cb_frame, NULL);
+    wl_surface_commit(wl.surface);
 }
- 
+  
 void cb_handle(void *dat, struct wl_registry *reg, uint32_t id, const char *intf, uint32_t ver)
 {
     if (strcmp(intf, "wl_compositor") == 0) {
-        comp = wl_registry_bind(reg, id, &amp;wl_compositor_interface, 1);
+        wl.compositor = wl_registry_bind(reg, id, &amp;wl_compositor_interface, 1);
     }
     else if (strcmp(intf, "wl_shm") == 0) {
-        shm = wl_registry_bind(reg, id, &amp;wl_shm_interface, 1);
+        wl.shm = wl_registry_bind(reg, id, &amp;wl_shm_interface, 1);
     }
     else if (strcmp(intf, "wl_shell") == 0) {
-        shell = wl_registry_bind(reg, id, &amp;wl_shell_interface, 1);
+        wl.shell = wl_registry_bind(reg, id, &amp;wl_shell_interface, 1);
     }
 }
-  
+   
 void cb_remove(void *dat, struct wl_registry *reg, uint32_t id)
 {
 }
- 
+  
 int main(int argc, char **argv)
 {
-    int fd = -1;
- 
-    dis = wl_display_connect(NULL);
-    reg = wl_display_get_registry(dis);
- 
-    wl_registry_add_listener(reg, &amp;cb_global, NULL);
-    wl_display_dispatch(dis);
-    wl_display_roundtrip(dis);
-    surf = wl_compositor_create_surface(comp);
-    shell_surf = wl_shell_get_shell_surface(shell, surf);
-    wl_shell_surface_set_toplevel(shell_surf);
- 
-    fd = open(SHM_NAME, O_RDWR | O_EXCL | O_CREAT);
-    ftruncate(fd, SIZE);
- 
-    addr = mmap(NULL, SIZE, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
-    pool = wl_shm_create_pool(shm, fd, SIZE);
-    buf = wl_shm_pool_create_buffer(pool, 0, WIDTH, HEIGHT, STRIDE, WL_SHM_FORMAT_RGB565);
-    wl_shm_pool_destroy(pool);
- 
-    frame = wl_surface_frame(surf);
-    wl_callback_add_listener(frame, &amp;cb_frame, NULL);
- 
-    wl_surface_attach(surf, buf, 0, 0);
-    wl_surface_commit(surf);
- 
-    int cnt = 30;
-    while (cnt--) {
-        wl_display_dispatch(dis);
-    }
- 
-    wl_callback_destroy(frame);
-    wl_shell_surface_destroy(shell_surf);
-    wl_shell_destroy(shell);
-    wl_surface_destroy(surf);
-    wl_buffer_destroy(buf);
-    wl_shm_destroy(shm);
-    wl_compositor_destroy(comp);
-    wl_registry_destroy(reg);
-    wl_display_disconnect(dis);
-    munmap(addr, SIZE);
-    close(fd);
+    clock_gettime(CLOCK_MONOTONIC, &amp;start_ts);
+    wl.display = wl_display_connect(NULL);
+    wl.registry = wl_display_get_registry(wl.display);
+  
+    wl_registry_add_listener(wl.registry, &amp;cb_global, NULL);
+    wl_display_dispatch(wl.display);
+    wl_display_roundtrip(wl.display);
+    wl.surface = wl_compositor_create_surface(wl.compositor);
+    wl.shell_surface = wl_shell_get_shell_surface(wl.shell, wl.surface);
+    wl_shell_surface_set_toplevel(wl.shell_surface);
+  
     unlink(SHM_NAME);
+    wl.mmap.fd = open(SHM_NAME, O_RDWR | O_EXCL | O_CREAT);
+    ftruncate(wl.mmap.fd, SIZE);
+  
+    wl.mmap.addr = mmap(NULL, SIZE, PROT_READ | PROT_WRITE, MAP_SHARED, wl.mmap.fd, 0);
+    wl.shm_pool = wl_shm_create_pool(wl.shm, wl.mmap.fd, SIZE);
+    wl.buffer = wl_shm_pool_create_buffer(wl.shm_pool, 0, WIDTH, HEIGHT, STRIDE, WL_SHM_FORMAT_RGB565);
+    wl_shm_pool_destroy(wl.shm_pool);
+  
+    wl.callback = wl_surface_frame(wl.surface);
+    wl_callback_add_listener(wl.callback, &amp;cb_frame, NULL);
+  
+    wl_surface_attach(wl.surface, wl.buffer, 0, 0);
+    wl_surface_commit(wl.surface);
+  
+    while (running) {
+        if (wl_display_dispatch(wl.display) &lt; 0) {
+            break;
+        }
+    }
+
+    wl_callback_destroy(wl.callback);
+    wl_shell_surface_destroy(wl.shell_surface);
+    wl_shell_destroy(wl.shell);
+    wl_surface_destroy(wl.surface);
+    wl_buffer_destroy(wl.buffer);
+    wl_shm_destroy(wl.shm);
+    wl_compositor_destroy(wl.compositor);
+    wl_registry_destroy(wl.registry);
+    wl_display_disconnect(wl.display);
+    munmap(wl.mmap.addr, SIZE);
+    close(wl.mmap.fd);
+    unlink(SHM_NAME);
+
     return 0;
 }
 </pre><br>
@@ -220,6 +277,9 @@ int main(int argc, char **argv)
 $ gcc main.c -o main -lwayland-client
 $ ./main
 </pre>
+<p>
+<img src="xt894_sfos_wayland_redraw/1.jpg" class="maxSize">
+</p>
 
 <!-- tail -->
 <br>

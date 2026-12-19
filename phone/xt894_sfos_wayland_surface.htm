@@ -85,61 +85,76 @@ https://bugaevc.gitbooks.io/writing-wayland-clients/content/<br><br>
 main.c
 </p>
 <pre class="brush:cpp">
+#include &lt;time.h&gt;
 #include &lt;stdio.h&gt;
+#include &lt;fcntl.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;stdint.h&gt;
 #include &lt;string.h&gt;
+#include &lt;unistd.h&gt;
+#include &lt;syscall.h&gt;
+#include &lt;sys/mman.h&gt;
+
 #include &lt;wayland-client.h&gt;
- 
-struct wl_shell *shell = NULL;
-struct wl_display *dis = NULL;
-struct wl_surface *surf = NULL;
-struct wl_registry *reg = NULL;
-struct wl_compositor *comp = NULL;
-struct wl_shell_surface *shell_surf = NULL;
-    
-void cb_handle(void *dat, struct wl_registry *reg, uint32_t id, const char *intf, uint32_t ver)
-{
-    if (strcmp(intf, "wl_compositor") == 0) {
-        comp = wl_registry_bind(reg, id, &amp;wl_compositor_interface, 3);
-    }
-    else if (strcmp(intf, "wl_shell") == 0) {
-        shell = wl_registry_bind(reg, id, &amp;wl_shell_interface, 1);
-    }
-}
-     
-void cb_remove(void *dat, struct wl_registry *reg, uint32_t id)
-{
-}
-     
-struct wl_registry_listener cb = {
+   
+struct {
+    struct wl_shell *shell;
+    struct wl_display *display;
+    struct wl_surface *surface;
+    struct wl_registry *registry;
+    struct wl_compositor *compositor;
+    struct wl_shell_surface *shell_surface;
+} wl = { 0 };
+  
+void cb_remove(void *dat, struct wl_registry *reg, uint32_t id);
+void cb_handle(void *dat, struct wl_registry *reg, uint32_t id, const char *intf, uint32_t ver);
+
+struct wl_registry_listener cb_global = {
     .global = cb_handle,
     .global_remove = cb_remove
 };
- 
+   
+void cb_handle(void *dat, struct wl_registry *reg, uint32_t id, const char *intf, uint32_t ver)
+{
+    if (strcmp(intf, "wl_compositor") == 0) {
+        wl.compositor = wl_registry_bind(reg, id, &amp;wl_compositor_interface, 1);
+    }
+    else if (strcmp(intf, "wl_shell") == 0) {
+        wl.shell = wl_registry_bind(reg, id, &amp;wl_shell_interface, 1);
+    }
+}
+   
+void cb_remove(void *dat, struct wl_registry *reg, uint32_t id)
+{
+}
+  
 int main(int argc, char **argv)
 {
-    dis = wl_display_connect(NULL);
-    reg = wl_display_get_registry(dis);
- 
-    wl_registry_add_listener(reg, &amp;cb, NULL);
-    wl_display_roundtrip(dis);
-    printf("comp = 0x%08x\n", comp);
-    printf("shell = 0x%08x\n", shell);
- 
-    surf = wl_compositor_create_surface(comp);
-    printf("surf = 0x%08x\n", surf);
- 
-    shell_surf = wl_shell_get_shell_surface(shell, surf);
-    printf("shell_surf = 0x%08x\n", shell_surf);
- 
-    wl_shell_surface_set_toplevel(shell_surf);
-    wl_display_roundtrip(dis);
- 
-    wl_shell_surface_destroy(shell_surf);
-    wl_shell_destroy(shell);
-    wl_surface_destroy(surf);
-    wl_compositor_destroy(comp);
-    wl_registry_destroy(reg);
-    wl_display_disconnect(dis);
+    wl.display = wl_display_connect(NULL);
+    wl.registry = wl_display_get_registry(wl.display);
+  
+    wl_registry_add_listener(wl.registry, &amp;cb_global, NULL);
+    wl_display_dispatch(wl.display);
+    wl_display_roundtrip(wl.display);
+    printf("Wayland Compositor = %p\n", wl.compositor);
+    printf("Wayland Shell = %p\n", wl.shell);
+
+    wl.surface = wl_compositor_create_surface(wl.compositor);
+    printf("Wayland Surface = %p\n", wl.surface);
+
+    wl.shell_surface = wl_shell_get_shell_surface(wl.shell, wl.surface);
+    printf("Wayland Shell Surface = %p\n", wl.shell_surface);
+
+    wl_shell_surface_set_toplevel(wl.shell_surface);
+    wl_display_roundtrip(wl.display);
+
+    wl_shell_surface_destroy(wl.shell_surface);
+    wl_shell_destroy(wl.shell);
+    wl_surface_destroy(wl.surface);
+    wl_compositor_destroy(wl.compositor);
+    wl_registry_destroy(wl.registry);
+    wl_display_disconnect(wl.display);
+
     return 0;
 }
 </pre><br>
@@ -150,10 +165,10 @@ int main(int argc, char **argv)
 <pre>
 $ gcc main.c -o main -lwayland-client
 $ ./main
-    comp = 0x01dafcf8
-    shell = 0x01dafdf0
-    surf = 0x01db02c0
-    shell_surf = 0x01db0370
+    Wayland Compositor = 0x7edb18
+    Wayland Shell = 0x7edb78
+    Wayland Surface = 0x7ee170
+    Wayland Shell Surface = 0x7ee1b0
 </pre>
 
 <!-- tail -->
