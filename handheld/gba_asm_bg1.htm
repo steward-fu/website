@@ -74,7 +74,7 @@
 <div id="page">
 
 <!-- body -->
-<h3><a href="../index.htm">掌機</a> - Game Boy Advance - Assembly - <b>BG Mode 1(text)</b></h3>
+<h3><a href="../index.htm">掌機</a> - Game Boy Advance - Assembly - <b>BG Mode 1(Text模式)</b></h3>
 <hr size="1"><br>
 <p>
 參考資訊：<br>
@@ -104,95 +104,91 @@ Palette有兩種方式可以選擇：<br>
 每個顏色由15bits組成(RGB各別使用5bits表示)<br>
 <img src="gba_asm_bg0/7.jpg" class="maxSize"><br><br>
 
-DISPCNT，BG0~3是代表要使用哪個BGxCNT暫存器(BG0CNT~BG3CNT)，在此次練習，設定成BG Mode 1、BG0<br>
+DISPCNT，BG0~3是代表要使用哪個BGxCNT暫存器(BG0CNT~BG3CNT)<br>
 <img src="gba_asm_bg0/8.jpg" class="maxSize"><br><br>
 
 BG Mode對應的解析度<br>
 <img src="gba_asm_bg0/9.jpg" class="maxSize"><br><br>
 
-<b>BG Mode 1</b>可以使用BG0~BG2，BG0和BG1是text模式(也就是一般的tile顯示方式)，而BG2則是可以支援text/rotation/scaling<br>
+<b>BG Mode 1</b>可以使用BG0~BG2，BG0和BG1是Text模式(也就是一般的tile顯示方式)，而BG2則是可以支援Text/Rotation/Scaling<br>
 <img src="gba_asm_bg0/1.jpg" class="maxSize"><br><br>
 
-BG0CNT，在此次練習，設定成Character Base Block(<b>0</b>)，Color Mode(<b>256 colors x 1 palette</b>)，Screen Base Block(<b>1</b>)<br>
+BG0CNT<br>
 <img src="gba_asm_bg0/2.jpg" class="maxSize"><br><br>
 
 Screen Size<br>
 <img src="gba_asm_bg0/12.jpg" class="maxSize"><br><br>
 
-main.s
+main.S
 </p>
 <pre class="brush:asm">
-    .equ DISPCNT,     0x4000000
-    .equ BG0CNT,      0x4000008
-    .equ PALETTE_RAM, 0x5000000
-    .equ VRAM,        0x6000000
-
-    .global main
-      
+    .section .text
     .arm
-    .text
+    .align 2
+    .global main
 main:
-    ldr r0, =DISPCNT
-    ldr r1, =0x101
-    strh r1, [r0]
+    ldr r10, =0x04000000
 
-    ldr r0, =BG0CNT
-    ldr r1, =0x180
+    ldr r0, =0x05000000
+    mov r1, #0x0000
     strh r1, [r0]
+    mov r1, #0x001F
+    strh r1, [r0, #2]
+    ldr r1, =0x7FFF
+    strh r1, [r0, #4]
 
-    ldr r0, =PALETTE_RAM
-    ldr r1, =palette
-    ldr r2, =4
-1:
-    ldrh r3, [r1], #2
-    strh r3, [r0], #2
+    ldr r0, =0x06000000
+    ldr r1, =0x02020202
+    mov r2, #16
+tile0:
+    str r1, [r0], #4
     subs r2, r2, #1
-    bne 1b
-
-    ldr r0, =VRAM
-    ldr r1, =tile
-    ldr r2, =(64*2)
-1:
-    ldrb r3, [r1], #1
-    strb r3, [r0], #1
+    bne tile0
+    ldr r1, =0x01010101
+    mov r2, #16
+tile1:
+    str r1, [r0], #4
     subs r2, r2, #1
-    bne 1b
+    bne tile1
 
-    ldr r0, =(VRAM + 2048)
-    ldr r1, =0x0001
-    strh r1, [r0]
-  
-2:
-    b 2b
-  
-palette:
-    .2byte 0x0000, 0x001f, 0x03e0, 0x7c00
-  
-tile:
-    .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
-    .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
-    .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
-    .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
-    .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
-    .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
-    .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
-    .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+    ldr r0, =0x0600F800
+    ldr r1, =0x01000100
+    ldr r2, =0x00010001
+    mov r4, #16
+row:
+    mov r3, #4
+col:
+    str r1, [r0], #4
+    subs r3, r3, #1
+    bne col
+    mov r5, r1
+    mov r1, r2
+    mov r2, r5
+    subs r4, r4, #1
+    bne row
 
-    .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
-    .byte 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01
-    .byte 0x02, 0x02, 0x02, 0x02, 0x02, 0x02, 0x02, 0x02
-    .byte 0x03, 0x03, 0x03, 0x03, 0x03, 0x03, 0x03, 0x03
-    .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
-    .byte 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01
-    .byte 0x02, 0x02, 0x02, 0x02, 0x02, 0x02, 0x02, 0x02
-    .byte 0x03, 0x03, 0x03, 0x03, 0x03, 0x03, 0x03, 0x03
-</pre>
+    ldr r1, =(31 &lt;&lt; 8) | (1 &lt;&lt; 13)
+    strh r1, [r10, #0x0C]
+
+    mov r1, #0x80
+    strh r1, [r10, #0x20]
+    strh r1, [r10, #0x26]
+    mov r1, #0
+    strh r1, [r10, #0x22]
+    strh r1, [r10, #0x24]
+    str r1, [r10, #0x28]
+    str r1, [r10, #0x2C]
+
+    ldr r1, =0x0401
+    strh r1, [r10]
+
+forever:
+    b forever
+</pre><br>
+
 <p>
-P.S. tile指的就是<b>BG Character Data</b><br><br>
-
 完成<br>
-<img src="gba_asm_bg0/10.jpg" class="maxSize"><br>
-<img src="gba_asm_bg0/11.jpg" class="maxSize">
+<img src="gba_asm_bg1/1.jpg" class="maxSize">
 </p>
 
 <!-- tail -->

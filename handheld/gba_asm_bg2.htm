@@ -74,7 +74,7 @@
 <div id="page">
 
 <!-- body -->
-<h3><a href="../index.htm">掌機</a> - Game Boy Advance - Assembly - <b>BG Mode 2(text)</b></h3>
+<h3><a href="../index.htm">掌機</a> - Game Boy Advance - Assembly - <b>BG Mode 2(Text模式)</b></h3>
 <hr size="1"><br>
 <p>
 參考資訊：<br>
@@ -104,95 +104,108 @@ Palette有兩種方式可以選擇：<br>
 每個顏色由15bits組成(RGB各別使用5bits表示)<br>
 <img src="gba_asm_bg0/7.jpg" class="maxSize"><br><br>
 
-DISPCNT，BG0~3是代表要使用哪個BGxCNT暫存器(BG0CNT~BG3CNT)，在此次練習，設定成BG Mode 2、BG2<br>
+DISPCNT，BG0~3是代表要使用哪個BGxCNT暫存器(BG0CNT~BG3CNT)<br>
 <img src="gba_asm_bg0/8.jpg" class="maxSize"><br><br>
 
 BG Mode對應的解析度<br>
 <img src="gba_asm_bg0/9.jpg" class="maxSize"><br><br>
 
-<b>BG Mode 2</b>可以使用BG2~BG3，支援text/rotation/scaling<br>
+<b>BG Mode 2</b>可以使用BG2~BG3，支援Text/Rotation/Scaling<br>
 <img src="gba_asm_bg0/1.jpg" class="maxSize"><br><br>
 
-BG2CNT，在此次練習，設定成Character Base Block(<b>0</b>)，Color Mode(<b>256 colors x 1 palette</b>)，Screen Base Block(<b>1</b>)<br>
+BG2CNT<br>
 <img src="gba_asm_bg2/2.jpg" class="maxSize"><br><br>
 
 Screen Size<br>
 <img src="gba_asm_bg0/12.jpg" class="maxSize"><br><br>
 
-main.s
+main.S
 </p>
 <pre class="brush:asm">
-    .equ DISPCNT,     0x4000000
-    .equ BG2CNT,      0x400000c
-    .equ PALETTE_RAM, 0x5000000
-    .equ VRAM,        0x6000000
-
-    .global main
-       
+    .section .text
     .arm
-    .text
+    .align 2
+    .global main
 main:
-    ldr r0, =DISPCNT
-    ldr r1, =0x402
-    strh r1, [r0]
+    ldr r10, =0x04000000
 
-    ldr r0, =BG2CNT
-    ldr r1, =0x180
+    ldr r0, =0x05000000
+    mov r1, #0x0000
     strh r1, [r0]
+    mov r1, #0x001F
+    strh r1, [r0, #2]
+    ldr r1, =0x7FFF
+    strh r1, [r0, #4]
+    ldr r1, =0x03E0
+    strh r1, [r0, #6]
 
-    ldr r0, =PALETTE_RAM
-    ldr r1, =palette
-    ldr r2, =4
-1:
-    ldrh r3, [r1], #2
-    strh r3, [r0], #2
-    subs r2, r2, #1
-    bne 1b
-     
-    ldr r0, =VRAM
-    ldr r1, =tile
-    ldr r2, =(64 * 2)
-1:
-    ldrb r3, [r1], #1
-    strb r3, [r0], #1
-    subs r2, r2, #1
-    bne 1b
-     
-    ldr r0, =(VRAM + 2048)
-    ldr r1, =0x00010001
-    str r1, [r0]
-  
-2:
-    b 2b
-   
-palette:
-    .2byte 0x0000, 0x001f, 0x03e0, 0x7c00
-   
+    ldr r0, =0x06000000
+    mov r1, #0
+    ldr r3, =0x01010101
+    mov r4, #4
 tile:
-    .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
-    .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
-    .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
-    .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
-    .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
-    .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
-    .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
-    .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+    mov r2, #16
+word:
+    str r1, [r0], #4
+    subs r2, r2, #1
+    bne word
+    add r1, r1, r3
+    subs r4, r4, #1
+    bne tile
 
-    .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
-    .byte 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01
-    .byte 0x02, 0x02, 0x02, 0x02, 0x02, 0x02, 0x02, 0x02
-    .byte 0x03, 0x03, 0x03, 0x03, 0x03, 0x03, 0x03, 0x03
-    .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
-    .byte 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01
-    .byte 0x02, 0x02, 0x02, 0x02, 0x02, 0x02, 0x02, 0x02
-    .byte 0x03, 0x03, 0x03, 0x03, 0x03, 0x03, 0x03, 0x03
-</pre>
+    ldr r0, =0x0600F000
+    ldr r1, =0x00010001
+    mov r2, #0
+    bl fillmap
+
+    ldr r0, =0x0600F800
+    ldr r1, =0x03020302
+    ldr r2, =0x02030203
+    bl fillmap
+
+    ldr r1, =(30 &lt;&lt; 8) | (1 &lt;&lt; 13)
+    strh r1, [r10, #0x0C]
+    ldr r1, =(31 &lt;&lt; 8) | (1 &lt;&lt; 13)
+    strh r1, [r10, #0x0E]
+
+    mov r1, #0x80
+    strh r1, [r10, #0x20]
+    strh r1, [r10, #0x26]
+    mov r1, #0x100
+    strh r1, [r10, #0x30]
+    strh r1, [r10, #0x36]
+    mov r1, #0
+    strh r1, [r10, #0x22]
+    strh r1, [r10, #0x24]
+    str r1, [r10, #0x28]
+    str r1, [r10, #0x2C]
+    strh r1, [r10, #0x32]
+    strh r1, [r10, #0x34]
+    str r1, [r10, #0x38]
+    str r1, [r10, #0x3C]
+
+    ldr r1, =0x0C02
+    strh r1, [r10]
+
+forever:
+    b forever
+
+fillmap:
+    mov r4, #16
+1: mov r3, #4
+2: str r1, [r0], #4
+    subs r3, r3, #1
+    bne 2b
+    mov r5, r1
+    mov r1, r2
+    mov r2, r5
+    subs r4, r4, #1
+    bne 1b
+    bx lr
+</pre><br>
 <p>
-P.S. tile指的就是<b>BG Character Data</b><br><br>
-
 完成<br>
-<img src="gba_asm_bg2/3.jpg" class="maxSize"><br>
-<img src="gba_asm_bg0/11.jpg" class="maxSize">
+<img src="gba_asm_bg2/3.jpg" class="maxSize">
 </p>
 
 <!-- tail -->

@@ -83,12 +83,35 @@ SailfishOS - /usr/local/bin/debian
 #!/bin/bash
 MYDIR=/sdcard/Bookworm
 ACT=${1:-cli}
-XFCE_SH=/usr/local/bin/xfce
+DESKTOP=my${2:-xfce}
+MYUID=100000
 
 if [ "$(whoami)" != "root" ]; then
     echo "run me as root"
     exit 1
 fi
+
+mysetup_audio()
+{
+    if [ ! -f "$MYDIR/etc/asound.conf" ]; then
+        cat &gt; "$MYDIR/etc/asound.conf" &lt;&lt;'EOF'
+pcm.!default {
+    type pulse
+}
+ctl.!default {
+    type pulse
+}
+EOF
+    fi
+
+    if [ ! -f "$MYDIR/etc/profile.d/pulse.sh" ]; then
+        mkdir -p "$MYDIR/etc/profile.d"
+        cat &gt; "$MYDIR/etc/profile.d/pulse.sh" &lt;&lt;EOF
+export XDG_RUNTIME_DIR=/run/user/$MYUID
+export PULSE_SERVER=unix:/run/user/$MYUID/pulse/native
+EOF
+    fi
+}
 
 mymount()
 {
@@ -100,6 +123,10 @@ mymount()
         done
     fi
 
+    if [ -d "$MYDIR/dev/snd" ] &amp;&amp; ! mountpoint -q "$MYDIR/dev/snd"; then
+        mount -t tmpfs -o size=4k,mode=755 tmpfs "$MYDIR/dev/snd"
+    fi
+
     if ! mountpoint -q "$MYDIR/sys"; then
         mount --bind /sys "$MYDIR/sys"
     fi
@@ -109,11 +136,16 @@ mymount()
     fi
 
     if ! mountpoint -q "$MYDIR/run/display"; then
+        mkdir -p "$MYDIR/run/display"
         mount --bind /run/display "$MYDIR/run/display"
     fi
-    if ! mountpoint -q "$MYDIR/run/user/100000"; then
-        mount --bind /run/user/100000 "$MYDIR/run/user/100000"
+
+    if ! mountpoint -q "$MYDIR/run/user/$MYUID"; then
+        mkdir -p "$MYDIR/run/user/$MYUID"
+        mount --bind /run/user/$MYUID "$MYDIR/run/user/$MYUID"
     fi
+
+    mysetup_audio
 }
 
 myumount()
@@ -122,7 +154,7 @@ myumount()
     umount "$MYDIR/sys" 2&gt;/dev/null
     umount "$MYDIR/proc" 2&gt;/dev/null
     umount "$MYDIR/run/display" 2&gt;/dev/null
-    umount "$MYDIR/run/user/100000" 2&gt;/dev/null
+    umount "$MYDIR/run/user/$MYUID" 2&gt;/dev/null
 
     echo "Remaining mounts:"
     grep "$MYDIR" /proc/mounts
@@ -134,13 +166,13 @@ case "$ACT" in
         ;;
     start)
         mymount
-        chroot --userspec=100000:100000 "$MYDIR" \
+        chroot --userspec=$MYUID:$MYUID "$MYDIR" \
             /bin/su - nemo -c \
-            "cd \"\$(dirname $XFCE_SH)\" &amp;&amp; sh $XFCE_SH"
+            $DESKTOP
         ;;
     cli)
         mymount
-        chroot --userspec=100000:100000 "$MYDIR" \
+        chroot --userspec=$MYUID:$MYUID "$MYDIR" \
             /bin/su - nemo
         ;;
     stop)
@@ -150,14 +182,84 @@ case "$ACT" in
         myumount
         ;;
     *)
-        echo "Usage: debian {mount|start|cli|stop|umount}"
+        echo "Usage: debian {mount|start [xfce|icewm]|cli|stop|umount}"
         exit 1
         ;;
 esac
 </pre><br>
 
 <p>
-Chroot - /usr/local/bin/xfce
+Chroot - /usr/local/bin/myicewm
+</p>
+<pre>
+#!/bin/sh
+# IceWM on Xvfb inside the chroot, shown on the Sailfish screen through xwlbridge.
+# Everything stops when any of these happens: IceWM logout, xwlbridge exits, or Ctrl+C.
+
+export DISPLAY=:1
+
+# The desktop gets its own runtime dir; /run/display belongs to the host
+export XDG_RUNTIME_DIR=/tmp/runtime-$(id -u)
+mkdir -p "$XDG_RUNTIME_DIR"
+chmod 700 "$XDG_RUNTIME_DIR"
+
+# Desktop apps must use X (:1), not the host Wayland
+unset WAYLAND_DISPLAY SESSION_MANAGER DBUS_SESSION_BUS_ADDRESS
+export GDK_BACKEND=x11
+export QT_QPA_PLATFORM=xcb
+
+XVFB=
+SESSION=
+BRIDGE=
+
+cleanup()
+{
+    trap - EXIT INT TERM
+    [ -n "$BRIDGE" ] &amp;&amp; kill $BRIDGE 2&gt;/dev/null
+    [ -n "$SESSION" ] &amp;&amp; kill $SESSION 2&gt;/dev/null
+    [ -n "$XVFB" ] &amp;&amp; kill $XVFB 2&gt;/dev/null     # closing X also ends what is left of IceWM
+}
+trap cleanup EXIT
+trap 'exit 0' INT TERM
+
+# setsid: Xvfb gets its own session, so Ctrl+C does not reach it
+setsid Xvfb :1 -screen 0 960x540x16 -nolisten tcp -noreset &amp;
+XVFB=$!
+
+# Wait until Xvfb accepts connections (up to 10 s)
+i=0
+until xdpyinfo &gt;/dev/null 2&gt;&amp;1; do
+    i=$((i + 1))
+    if [ $i -ge 100 ]; then
+        echo "Xvfb did not start" &gt;&amp;2
+        exit 1
+    fi
+    sleep 0.1
+done
+
+setxkbmap -I$HOME/.xkb -layout photonq -types complete+nokia -print | xkbcomp -w 0 -I$HOME/.xkb - $DISPLAY || echo "photonq keymap failed to load" &gt;&amp;2
+
+dbus-launch --exit-with-session icewm-session &amp;
+SESSION=$!
+
+# Only the bridge talks to the host lipstick
+WAYLAND_DISPLAY=/run/display/wayland-0 xwlbridge -d :1 -r 90 -F 16 &amp;
+BRIDGE=$!
+
+# Stop as soon as the IceWM session (logout) or the bridge ends
+while kill -0 $SESSION 2&gt;/dev/null &amp;&amp; kill -0 $BRIDGE 2&gt;/dev/null; do
+    sleep 1
+done
+
+if ! kill -0 $SESSION 2&gt;/dev/null; then
+    echo "IceWM session ended"
+else
+    echo "xwlbridge ended"
+fi
+</pre><br>
+
+<p>
+Chroot - /usr/local/bin/myxfce
 </p>
 <pre>
 #!/bin/sh
@@ -202,7 +304,7 @@ setxkbmap -I$HOME/.xkb -layout photonq -types complete+nokia -print | xkbcomp -w
 dbus-launch --exit-with-session startxfce4 &amp;
 SESSION=$!
 
-WAYLAND_DISPLAY=/run/display/wayland-0 xwlbridge -d :1 -r 90 &amp;
+WAYLAND_DISPLAY=/run/display/wayland-0 xwlbridge -d :1 -r 90 -F 16 &amp;
 BRIDGE=$!
 
 while kill -0 $SESSION 2&gt;/dev/null &amp;&amp; kill -0 $BRIDGE 2&gt;/dev/null; do
@@ -319,6 +421,16 @@ xkb_symbols "basic" {
         actions[Group1]=[ NoAction(), RedirectKey(key=&lt;TAB&gt;, modifiers=Mod1, clearMods=LevelThree) ]
     };
 
+    // Shift + Enter -&gt; Esc (Shift is cleared, so programs see a plain Esc)
+    // ISO Level3 + Enter -&gt; Ctrl+Esc (opens the IceWM start menu)
+    key &lt;RTRN&gt; {
+        type[Group1]="THREE_LEVEL",
+        symbols[Group1]=[ Return, Escape, Return ],
+        actions[Group1]=[ NoAction(),
+                          RedirectKey(key=&lt;ESC&gt;, clearMods=Shift),
+                          RedirectKey(key=&lt;ESC&gt;, modifiers=Control, clearMods=LevelThree) ]
+    };
+
     // Sym key (sends &lt;RALT&gt;) -&gt; ISO Level3, active while held
     key &lt;RALT&gt; {
         type[Group1]="ONE_LEVEL",
@@ -372,9 +484,7 @@ xkb_symbols "basic" {
 </p>
 <pre>
 OK = Shift_Right
-tab = Tab
 SYM = ISO3
-enter = Enter
 shift = Ctrl_Left
 caps lock = Shift_Left
 
@@ -398,6 +508,7 @@ y, Y
 u, U
 i, I, Print
 Backback, Backspace, Delete
+Tab, Tab
 a, A
 s, S
 d, D
@@ -407,6 +518,7 @@ h, H, Move mouse left
 j, J, Move mouse up
 k, K, Move mouse down
 l, L, Move mouse right
+Enter, Escape, System menu
 z, Z
 x, X
 c, C
@@ -448,13 +560,16 @@ xwlbridge.c
 // offers wl_shell + wl_shm (such as Sailfish OS lipstick), and forward
 // touch / pointer / keyboard input back to X through XTest.
 //
+// Only the damaged part of the X screen is copied and reported to the
+// compositor (per-buffer damage tracking), so small updates stay cheap.
+//
 // Build:
 //   gcc -O2 -o xwlbridge xwlbridge.c
 //       $(pkg-config --cflags --libs wayland-client x11 xext xdamage xfixes xtst)
 //
 // Usage:
 //   Xvfb :1 -screen 0 960x540x16 &amp;
-//   ./xwlbridge -d :1 -r 90
+//   ./xwlbridge -d :1 -r 90 [-F 16] [-v]
 
 #define _GNU_SOURCE
 #include &lt;errno.h&gt;
@@ -479,9 +594,10 @@ xwlbridge.c
 #include &lt;X11/extensions/Xfixes.h&gt;
 #include &lt;X11/extensions/XTest.h&gt;
 
-#define NUM_BUFFERS 2
+#define NUM_BUFFERS 3
 #define MAX_KEYS    256
 #define PTR_POLL_MS 30      // pointer position check while a key is held (XKB mouse keys)
+#define TILE        32      // rotation works on TILE x TILE blocks to stay in cache
 
 // Touch gestures: one finger = left button, a second finger while the first is down = right click.
 // The left press waits a moment so a two-finger tap does not also send a left click.
@@ -500,10 +616,22 @@ enum {
 #define BTN_RIGHT   0x111
 #define BTN_MIDDLE  0x112
 
+// Rectangle on the X screen; x1 / y1 are exclusive. Empty when x0 &gt;= x1 or y0 &gt;= y1.
+struct rect {
+    int x0;
+    int y0;
+    int x1;
+    int y1;
+};
+
+static const struct rect rect_none = { 0, 0, 0, 0 };
+
 struct buffer {
     struct wl_buffer *wl_buffer;
     void *data;
     int busy;
+    struct rect pending;    // X area this buffer has not received yet
+    struct rect cursor;     // where the cursor was drawn into this buffer
 };
 
 static struct {
@@ -540,14 +668,21 @@ static struct {
     XShmSegmentInfo shminfo;
     int use_shm;
     Damage damage;
+    XserverRegion region;   // receives the damage taken out of b.damage
     int damage_event;
     int fixes_event;
 
     // state
     int rotate;             // 0, 90, 270
     int show_cursor;
+    int verbose;            // -v: print timing once a second
+    int partial_damage;     // -P: report only the changed area to the compositor
     int frame_ready;
     int dirty;
+    int first_frame;        // the first commit must damage the whole surface
+    struct rect last_cursor;    // cursor rectangle in the last committed frame
+    int64_t min_frame_us;   // -F: do not wait for frame callbacks; 0 = wait for them
+    int64_t last_present_us;
     int touch_id;           // first finger of the current gesture, -1 if none
     int touch_state;        // TOUCH_*
     int touch_fingers;      // fingers currently down
@@ -564,7 +699,22 @@ static struct {
     .show_cursor = 1,
     .frame_ready = 1,
     .dirty = 1,
+    .first_frame = 1,
 };
+
+// timing statistics for -v
+static struct {
+    int64_t t_sec;
+    int64_t commit_us;
+    int64_t grab;
+    int64_t copy;
+    int64_t cursor;
+    int64_t wait;
+    int64_t pixels;         // pixels copied
+    int frames;
+    int n_wait;
+    int n_nobuf;
+} st;
 
 static volatile sig_atomic_t running = 1;
 
@@ -572,6 +722,75 @@ static void on_signal(int sig)
 {
     running = 0;
 }
+
+static int64_t now_us(void)
+{
+    struct timespec ts;
+
+    clock_gettime(CLOCK_MONOTONIC, &amp;ts);
+    return (int64_t)ts.tv_sec * 1000000 + ts.tv_nsec / 1000;
+}
+
+static int64_t now_ms(void)
+{
+    return now_us() / 1000;
+}
+
+// ---------------------------------------------------------------- rects
+
+static int rect_empty(const struct rect *r)
+{
+    return (r-&gt;x0 &gt;= r-&gt;x1) || (r-&gt;y0 &gt;= r-&gt;y1);
+}
+
+static void rect_add(struct rect *r, const struct rect *a)
+{
+    if (rect_empty(a)) {
+        return;
+    }
+    if (rect_empty(r)) {
+        *r = *a;
+        return;
+    }
+    if (a-&gt;x0 &lt; r-&gt;x0) r-&gt;x0 = a-&gt;x0;
+    if (a-&gt;y0 &lt; r-&gt;y0) r-&gt;y0 = a-&gt;y0;
+    if (a-&gt;x1 &gt; r-&gt;x1) r-&gt;x1 = a-&gt;x1;
+    if (a-&gt;y1 &gt; r-&gt;y1) r-&gt;y1 = a-&gt;y1;
+}
+
+static void rect_clip(struct rect *r)
+{
+    if (r-&gt;x0 &lt; 0) r-&gt;x0 = 0;
+    if (r-&gt;y0 &lt; 0) r-&gt;y0 = 0;
+    if (r-&gt;x1 &gt; b.x_w) r-&gt;x1 = b.x_w;
+    if (r-&gt;y1 &gt; b.x_h) r-&gt;y1 = b.x_h;
+}
+
+// Map a rectangle on the X screen to the Wayland buffer (see map_to_out)
+static struct rect rect_to_out(const struct rect *r)
+{
+    struct rect o = *r;
+
+    switch (b.rotate) {
+    case 90:        // dx = x_h - 1 - y, dy = x
+        o.x0 = b.x_h - r-&gt;y1;
+        o.x1 = b.x_h - r-&gt;y0;
+        o.y0 = r-&gt;x0;
+        o.y1 = r-&gt;x1;
+        break;
+    case 270:       // dx = y, dy = x_w - 1 - x
+        o.x0 = r-&gt;y0;
+        o.x1 = r-&gt;y1;
+        o.y0 = b.x_w - r-&gt;x1;
+        o.y1 = b.x_w - r-&gt;x0;
+        break;
+    default:
+        break;
+    }
+    return o;
+}
+
+// ---------------------------------------------------------------- input to X
 
 // Map a point on the Wayland surface to the X screen, undoing the rotation
 static void map_to_x(int sx, int sy, int *x, int *y)
@@ -692,14 +911,6 @@ static void check_pointer(void)
 }
 
 // ---------------------------------------------------------------- touch
-
-static int64_t now_ms(void)
-{
-    struct timespec ts;
-
-    clock_gettime(CLOCK_MONOTONIC, &amp;ts);
-    return (int64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
-}
 
 static void touch_right_click(void)
 {
@@ -999,6 +1210,8 @@ static void frame_done(void *dat, struct wl_callback *cb, uint32_t time)
     wl_callback_destroy(cb);
     b.frame_cb = NULL;
     b.frame_ready = 1;
+    st.wait += now_us() - st.commit_us;
+    st.n_wait++;
 }
 
 static const struct wl_callback_listener frame_listener = {
@@ -1010,6 +1223,7 @@ static int create_buffers(void)
     char path[] = "/tmp/xwlbridge-XXXXXX";
     size_t one = (size_t)b.out_stride * b.out_h;
     struct wl_shm_pool *pool = NULL;
+    struct rect full = { 0, 0, b.x_w, b.x_h };
     int fd = mkstemp(path);
 
     if (fd &lt; 0) {
@@ -1037,6 +1251,8 @@ static int create_buffers(void)
         b.buf[i].data = (uint8_t *)b.pool_data + one * i;
         b.buf[i].wl_buffer = wl_shm_pool_create_buffer(pool, one * i, b.out_w, b.out_h,
                                                        b.out_stride, b.out_format);
+        b.buf[i].pending = full;    // a new buffer holds nothing yet
+        b.buf[i].cursor = rect_none;
         wl_buffer_add_listener(b.buf[i].wl_buffer, &amp;buffer_listener, &amp;b.buf[i]);
     }
     wl_shm_pool_destroy(pool);
@@ -1050,6 +1266,7 @@ static int init_x(const char *name)
 {
     int dmg_err = 0;
     int ev = 0, er = 0, maj = 0, min = 0;
+    int fixes_err = 0;
     XWindowAttributes attr;
 
     b.x = XOpenDisplay(name);
@@ -1068,6 +1285,15 @@ static int init_x(const char *name)
         fprintf(stderr, "X server has no XTEST extension\n");
         return -1;
     }
+
+    // XFIXES regions carry the damaged area, so XFIXES 2 or later is required
+    if (!XFixesQueryExtension(b.x, &amp;b.fixes_event, &amp;fixes_err) ||
+        !XFixesQueryVersion(b.x, &amp;maj, &amp;min) || (maj &lt; 2)) {
+        fprintf(stderr, "X server has no XFIXES 2 extension\n");
+        return -1;
+    }
+    b.region = XFixesCreateRegion(b.x, NULL, 0);
+
     if (!XDamageQueryExtension(b.x, &amp;b.damage_event, &amp;dmg_err)) {
         fprintf(stderr, "X server has no DAMAGE extension\n");
         return -1;
@@ -1075,16 +1301,8 @@ static int init_x(const char *name)
     b.damage = XDamageCreate(b.x, b.root, XDamageReportNonEmpty);
 
     if (b.show_cursor) {
-        int fixes_err = 0;
-
-        if (XFixesQueryExtension(b.x, &amp;b.fixes_event, &amp;fixes_err)) {
-            // redraw when an application changes the cursor shape
-            XFixesSelectCursorInput(b.x, b.root, XFixesDisplayCursorNotifyMask);
-        }
-        else {
-            fprintf(stderr, "X server has no XFIXES extension, cursor disabled\n");
-            b.show_cursor = 0;
-        }
+        // redraw when an application changes the cursor shape
+        XFixesSelectCursorInput(b.x, b.root, XFixesDisplayCursorNotifyMask);
     }
 
     // Turn on XKB mouse keys, so keymap actions such as MovePtr() and PtrBtn() take effect
@@ -1142,49 +1360,90 @@ static int init_x(const char *name)
     return 0;
 }
 
-static XImage *grab_x(void)
+// Grab the X screen. With MIT-SHM the whole screen is read (cheap: one shared-memory copy);
+// without it only the bounding box r is read, and *ox / *oy say where it starts.
+static XImage *grab_x(const struct rect *r, int *ox, int *oy)
 {
     if (b.use_shm) {
+        *ox = 0;
+        *oy = 0;
         XShmGetImage(b.x, b.root, b.img, 0, 0, AllPlanes);
         return b.img;
     }
-    return XGetImage(b.x, b.root, 0, 0, b.x_w, b.x_h, AllPlanes, ZPixmap);
+    *ox = r-&gt;x0;
+    *oy = r-&gt;y0;
+    return XGetImage(b.x, b.root, r-&gt;x0, r-&gt;y0, r-&gt;x1 - r-&gt;x0, r-&gt;y1 - r-&gt;y0, AllPlanes, ZPixmap);
 }
 
-static void copy_frame(const XImage *img, uint8_t *dst)
+// Copy rectangle r of the X screen into the Wayland buffer, rotating it.
+// img holds the X screen starting at (ox, oy).
+static void copy_rect(const XImage *img, int ox, int oy, uint8_t *dst, const struct rect *r)
 {
     const int bpp = b.bpp;
     const int sstride = img-&gt;bytes_per_line;
-    const uint8_t *src = (const uint8_t *)img-&gt;data;
+    // pixel (x, y) of the X screen is at src + y * sstride + x * bpp
+    const uint8_t *src = (const uint8_t *)img-&gt;data - oy * sstride - ox * bpp;
+    struct rect o;
+
+    if (rect_empty(r)) {
+        return;
+    }
 
     if (b.rotate == 0) {
-        for (int y = 0; y &lt; b.x_h; y++) {
-            memcpy(dst + y * b.out_stride, src + y * sstride, b.x_w * bpp);
+        for (int y = r-&gt;y0; y &lt; r-&gt;y1; y++) {
+            memcpy(dst + y * b.out_stride + r-&gt;x0 * bpp,
+                   src + y * sstride + r-&gt;x0 * bpp,
+                   (r-&gt;x1 - r-&gt;x0) * bpp);
         }
         return;
     }
 
-    // Walk the destination row by row; the source is read column-wise
-    for (int dy = 0; dy &lt; b.out_h; dy++) {
-        uint8_t *d = dst + dy * b.out_stride;
+    o = rect_to_out(r);
+    for (int by = o.y0; by &lt; o.y1; by += TILE) {
+        int ey = (by + TILE &lt; o.y1) ? by + TILE : o.y1;
 
-        for (int dx = 0; dx &lt; b.out_w; dx++) {
-            int sx = 0, sy = 0;
+        for (int bx = o.x0; bx &lt; o.x1; bx += TILE) {
+            int ex = (bx + TILE &lt; o.x1) ? bx + TILE : o.x1;
 
-            if (b.rotate == 90) {       // dst(dx, dy) = src(dy, x_h - 1 - dx)
-                sx = dy;
-                sy = b.x_h - 1 - dx;
-            }
-            else {                      // 270: dst(dx, dy) = src(x_w - 1 - dy, dx)
-                sx = b.x_w - 1 - dy;
-                sy = dx;
-            }
+            for (int dy = by; dy &lt; ey; dy++) {
+                uint8_t *drow = dst + dy * b.out_stride;
 
-            if (bpp == 2) {
-                ((uint16_t *)d)[dx] = *(const uint16_t *)(src + sy * sstride + sx * 2);
-            }
-            else {
-                ((uint32_t *)d)[dx] = *(const uint32_t *)(src + sy * sstride + sx * 4);
+                if (bpp == 2) {
+                    uint16_t *d = (uint16_t *)drow;
+                    const int step = sstride / 2;
+                    const uint16_t *s = NULL;
+
+                    if (b.rotate == 90) {   // dst(dx, dy) = src(dy, x_h - 1 - dx)
+                        s = (const uint16_t *)(src + (b.x_h - 1 - bx) * sstride) + dy;
+                        for (int dx = bx; dx &lt; ex; dx++, s -= step) {
+                            d[dx] = *s;
+                        }
+                    }
+                    else {                  // 270: dst(dx, dy) = src(x_w - 1 - dy, dx)
+                        s = (const uint16_t *)(src + bx * sstride) + (b.x_w - 1 - dy);
+                        for (int dx = bx; dx &lt; ex; dx++, s += step) {
+                            d[dx] = *s;
+                        }
+                    }
+                }
+                else {
+                    uint32_t *d = (uint32_t *)drow;
+                    const int step = sstride / 4;
+                    const uint32_t *s = NULL;
+
+                    if (b.rotate == 90) {
+                        s = (const uint32_t *)(src + (b.x_h - 1 - bx) * sstride) + dy;
+                        for (int dx = bx; dx &lt; ex; dx++, s -= step) {
+                            d[dx] = *s;
+                        }
+                    }
+                    else {
+                        s = (const uint32_t *)(src + bx * sstride) + (b.x_w - 1 - dy);
+                        for (int dx = bx; dx &lt; ex; dx++, s += step) {
+                            d[dx] = *s;
+                        }
+                    }
+                }
             }
         }
     }
@@ -1221,14 +1480,22 @@ static void blend_pixel(uint8_t *dst, int dx, int dy, uint32_t argb)
     }
 }
 
-// Xvfb's cursor is not part of the grabbed image, so draw it on top of the frame
-static void draw_cursor(uint8_t *dst)
+// Xvfb's cursor is not part of the grabbed image, so draw it on top of the frame.
+// Returns the X screen rectangle the cursor covers (empty if none).
+static struct rect draw_cursor(uint8_t *dst)
 {
+    struct rect r = rect_none;
     XFixesCursorImage *ci = XFixesGetCursorImage(b.x);
 
     if (!ci) {
-        return;
+        return r;
     }
+
+    r.x0 = ci-&gt;x - ci-&gt;xhot;
+    r.y0 = ci-&gt;y - ci-&gt;yhot;
+    r.x1 = r.x0 + ci-&gt;width;
+    r.y1 = r.y0 + ci-&gt;height;
+    rect_clip(&amp;r);
 
     for (int cy = 0; cy &lt; ci-&gt;height; cy++) {
         for (int cx = 0; cx &lt; ci-&gt;width; cx++) {
@@ -1246,10 +1513,66 @@ static void draw_cursor(uint8_t *dst)
         }
     }
     XFree(ci);
+    return r;
+}
+
+// Take the damage collected since the last call (bounding box, X screen coords)
+static struct rect take_damage(void)
+{
+    struct rect d = rect_none;
+    XRectangle bounds;
+    XRectangle *rs = NULL;
+    int n = 0;
+
+    // Clear the damage before grabbing, so changes made during the grab are reported again
+    XDamageSubtract(b.x, b.damage, None, b.region);
+    rs = XFixesFetchRegionAndBounds(b.x, b.region, &amp;n, &amp;bounds);
+    if (n &gt; 0) {
+        d.x0 = bounds.x;
+        d.y0 = bounds.y;
+        d.x1 = bounds.x + bounds.width;
+        d.y1 = bounds.y + bounds.height;
+        rect_clip(&amp;d);
+    }
+    if (rs) {
+        XFree(rs);
+    }
+    return d;
+}
+
+static void print_stats(int64_t t)
+{
+    int f = st.frames;
+
+    if (st.t_sec == 0) {
+        st.t_sec = t;
+        return;
+    }
+    if (t - st.t_sec &lt; 1000000) {
+        return;
+    }
+
+    if (f &gt; 0) {
+        fprintf(stderr, "%.1f fps | grab %.1f, copy %.1f, cursor %.1f, wait-frame %.1f ms, "
+                        "no-buffer %d, area %.0f%%\n",
+                f * 1e6 / (t - st.t_sec),
+                st.grab / 1000.0 / f, st.copy / 1000.0 / f, st.cursor / 1000.0 / f,
+                st.n_wait ? st.wait / 1000.0 / st.n_wait : 0.0, st.n_nobuf,
+                st.pixels * 100.0 / ((double)f * b.x_w * b.x_h));
+    }
+    memset(&amp;st, 0, sizeof(st));
+    st.t_sec = t;
 }
 
 static void present(void)
 {
+    int ox = 0, oy = 0;
+    int64_t t0 = 0, t1 = 0, t2 = 0, t3 = 0;
+    struct rect dmg;
+    struct rect copy;
+    struct rect cur = rect_none;
+    struct rect wl;
+    struct rect o;
     XImage *img = NULL;
     struct buffer *buf = NULL;
 
@@ -1260,32 +1583,88 @@ static void present(void)
         }
     }
     if (!buf) {
-        return;     // compositor still holds both buffers; retry after a release
+        st.n_nobuf++;
+        return;     // compositor still holds every buffer; retry after a release
     }
 
-    // Clear the damage before grabbing, so changes made during the grab are reported again
-    XDamageSubtract(b.x, b.damage, None, None);
+    // Every buffer misses what changed since the last present
+    dmg = take_damage();
     b.dirty = 0;
+    for (int i = 0; i &lt; NUM_BUFFERS; i++) {
+        rect_add(&amp;b.buf[i].pending, &amp;dmg);
+    }
 
-    img = grab_x();
-    if (!img) {
-        return;
+    // This buffer must also lose the cursor it was last drawn with
+    rect_add(&amp;buf-&gt;pending, &amp;buf-&gt;cursor);
+    buf-&gt;cursor = rect_none;
+    copy = buf-&gt;pending;
+
+    t0 = now_us();
+    if (!rect_empty(&amp;copy)) {
+        img = grab_x(&amp;copy, &amp;ox, &amp;oy);
+        if (!img) {
+            return;     // the area stays pending for the next try
+        }
     }
-    copy_frame(img, buf-&gt;data);
-    if (!b.use_shm) {
-        XDestroyImage(img);
+    t1 = now_us();
+    if (img) {
+        copy_rect(img, ox, oy, buf-&gt;data, &amp;copy);
+        if (!b.use_shm) {
+            XDestroyImage(img);
+        }
+        st.pixels += (int64_t)(copy.x1 - copy.x0) * (copy.y1 - copy.y0);
     }
+    buf-&gt;pending = rect_none;
+    t2 = now_us();
     if (b.show_cursor) {
-        draw_cursor(buf-&gt;data);
+        cur = draw_cursor(buf-&gt;data);
+        buf-&gt;cursor = cur;
     }
+    t3 = now_us();
+
+    // Compared with the last committed frame, only the new damage and both cursors differ
+    if (b.first_frame) {
+        wl.x0 = 0;
+        wl.y0 = 0;
+        wl.x1 = b.x_w;
+        wl.y1 = b.x_h;
+        b.first_frame = 0;
+    }
+    else {
+        wl = dmg;
+        rect_add(&amp;wl, &amp;cur);
+        rect_add(&amp;wl, &amp;b.last_cursor);
+    }
+    b.last_cursor = cur;
+    if (rect_empty(&amp;wl)) {
+        return;     // nothing visible changed: the buffer stays free
+    }
+    if (!b.partial_damage) {
+        // Report the whole surface: partial damage is suspected of making lipstick's GPU upload fault
+        // (kgsl IOMMU page faults, then a kernel panic) on the XT897
+        wl.x0 = 0;
+        wl.y0 = 0;
+        wl.x1 = b.x_w;
+        wl.y1 = b.x_h;
+    }
+    o = rect_to_out(&amp;wl);
 
     buf-&gt;busy = 1;
-    b.frame_ready = 0;
-    b.frame_cb = wl_surface_frame(b.surface);
-    wl_callback_add_listener(b.frame_cb, &amp;frame_listener, NULL);
+    if (b.min_frame_us == 0) {
+        b.frame_ready = 0;
+        b.frame_cb = wl_surface_frame(b.surface);
+        wl_callback_add_listener(b.frame_cb, &amp;frame_listener, NULL);
+    }
     wl_surface_attach(b.surface, buf-&gt;wl_buffer, 0, 0);
-    wl_surface_damage(b.surface, 0, 0, b.out_w, b.out_h);
+    wl_surface_damage(b.surface, o.x0, o.y0, o.x1 - o.x0, o.y1 - o.y0);
     wl_surface_commit(b.surface);
+    st.commit_us = now_us();
+    b.last_present_us = st.commit_us;
+
+    st.frames++;
+    st.grab += t1 - t0;
+    st.copy += t2 - t1;
+    st.cursor += t3 - t2;
 }
 
 static void handle_x_events(void)
@@ -1307,8 +1686,11 @@ static void handle_x_events(void)
 
 static void usage(const char *prog)
 {
-    fprintf(stderr, "usage: %s [-d display] [-r 0|90|270] [-n]\n"
-                    "  -n  do not draw the mouse cursor\n", prog);
+    fprintf(stderr, "usage: %s [-d display] [-r 0|90|270] [-n] [-F ms] [-v] [-P]\n"
+                    "  -n     do not draw the mouse cursor\n"
+                    "  -F ms  do not wait for frame callbacks; present at most every ms\n"
+                    "  -v     print frame rate and timing once a second\n"
+                    "  -P     report only the changed area to the compositor (suspected XT897 crash)\n", prog);
 }
 
 int main(int argc, char **argv)
@@ -1317,13 +1699,26 @@ int main(int argc, char **argv)
     const char *xname = NULL;
     struct sigaction sa = { 0 };
 
-    while ((opt = getopt(argc, argv, "d:r:nh")) != -1) {
+    while ((opt = getopt(argc, argv, "d:r:nF:vPh")) != -1) {
         switch (opt) {
         case 'd':
             xname = optarg;
             break;
         case 'n':
             b.show_cursor = 0;
+            break;
+        case 'F':
+            b.min_frame_us = (int64_t)atoi(optarg) * 1000;
+            if (b.min_frame_us &lt;= 0) {
+                usage(argv[0]);
+                return 1;
+            }
+            break;
+        case 'v':
+            b.verbose = 1;
+            break;
+        case 'P':
+            b.partial_damage = 1;
             break;
         case 'r':
             b.rotate = atoi(optarg);
@@ -1374,9 +1769,27 @@ int main(int argc, char **argv)
     while (running) {
         struct pollfd pfd[2];
         int timeout = -1;
+        int64_t pace_us = 0;    // -F: time left before the next present is allowed
 
-        if (b.dirty &amp;&amp; b.frame_ready) {
-            present();
+        if (b.dirty) {
+            if (b.min_frame_us == 0) {
+                if (b.frame_ready) {
+                    present();
+                }
+            }
+            else {
+                int64_t since = now_us() - b.last_present_us;
+
+                if (since &gt;= b.min_frame_us) {
+                    present();
+                }
+                else {
+                    pace_us = b.min_frame_us - since;
+                }
+            }
+        }
+        if (b.verbose) {
+            print_stats(now_us());
         }
 
         while (wl_display_prepare_read(b.display) != 0) {
@@ -1389,6 +1802,16 @@ int main(int argc, char **argv)
         timeout = touch_poll_timeout();     // -1 unless a touch waits for a second finger
         if (b.show_cursor &amp;&amp; (b.nkeys_down &gt; 0) &amp;&amp; ((timeout &lt; 0) || (timeout &gt; PTR_POLL_MS))) {
             timeout = PTR_POLL_MS;          // a held key may keep moving the pointer
+        }
+        if (pace_us &gt; 0) {
+            int ms = (int)((pace_us + 999) / 1000);
+
+            if ((timeout &lt; 0) || (timeout &gt; ms)) {
+                timeout = ms;               // come back when the next present is allowed
+            }
+        }
+        if (b.verbose &amp;&amp; ((timeout &lt; 0) || (timeout &gt; 1000))) {
+            timeout = 1000;                 // keep the once-a-second report going
         }
         if (XPending(b.x)) {
             timeout = 0;    // Xlib already queued events
@@ -1456,6 +1879,7 @@ int main(int argc, char **argv)
     wl_display_disconnect(b.display);
 
     XDamageDestroy(b.x, b.damage);
+    XFixesDestroyRegion(b.x, b.region);
     if (b.use_shm) {
         XShmDetach(b.x, &amp;b.shminfo);
         XDestroyImage(b.img);
