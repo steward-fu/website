@@ -85,13 +85,13 @@ http://www.coranac.com/tonc/text/toc.htm<br>
 https://github.com/devkitPro/devkitarm-crtls<br>
 https://gist.github.com/JShorthouse/bfe49cdfad126e9163d9cb30fd3bf3c2<br><br>
 
-<b>BG Mode 4</b>支援bitmap(每一個像素點的顏色，由使用者指定)，固定使用<b>BG2CNT</b><br>
+<b>BG Mode 4</b>支援Bitmap(每一個像素點的顏色，由使用者指定)，固定使用<b>BG2CNT</b><br>
 <img src="gba_asm_bg3/1.jpg" class="maxSize"><br><br>
 
 每一個像素點的顏色由<b>1Byte</b>表示(256種顏色的索引)，像素填充的起始位址是<b>0x6000000</b><br>
 <img src="gba_asm_bg4/1.jpg" class="maxSize"><br><br>
 
-2 frame buffers<br>
+2 Frame Buffers<br>
 <img src="gba_asm_bg4/2.jpg" class="maxSize"><br><br>
 
 BG Mode對應的解析度<br>
@@ -100,47 +100,85 @@ BG Mode對應的解析度<br>
 main.S
 </p>
 <pre class="brush:asm">
-    .equ DISPCNT,     0x4000000
-    .equ BG2CNT,      0x400000c
-    .equ PALETTE_RAM, 0x5000000
-    .equ VRAM,        0x6000000
-
-    .global main
-       
+    .section .text
     .arm
-    .text
+    .align 2
+    .global main
 main:
-    ldr r0, =DISPCNT
-    ldr r1, =0x404
+    ldr r0, =0x05000000
+    ldr r1, =0x7C00
     strh r1, [r0]
+    ldr r1, =0x001F
+    strh r1, [r0, #2]
+    ldr r1, =0x03E0
+    strh r1, [r0, #4]
 
-    ldr r0, =BG2CNT
-    ldr r1, =0x0000
-    strh r1, [r0]
+    ldr r0, =0x06000000
+    mov r1, #0
+    ldr r2, =9600
+    bl fill
+    ldr r0, =0x0600A000
+    mov r1, #0
+    ldr r2, =9600
+    bl fill
 
-    ldr r0, =PALETTE_RAM
-    ldr r1, =palette
-    ldr r2, =4
-1:
-    ldrh r3, [r1], #2
-    strh r3, [r0], #2
+    ldr r0, =0x06000000 + 40 * 240 + 40
+    ldr r1, =0x0101
+    mov r3, #30
+    mov r4, #80
+    bl rect
+
+    ldr r0, =0x0600A000 + 40 * 240 + 140
+    ldr r1, =0x0202
+    mov r3, #30
+    mov r4, #80
+    bl rect
+
+    ldr r10, =0x04000000
+    ldr r7, =0x0404
+    strh r7, [r10]
+
+loop:
+    mov r8, #30
+wait:
+    bl vsync
+    subs r8, r8, #1
+    bne wait
+    eor r7, r7, #0x10
+    strh r7, [r10]
+    b loop
+
+fill:
+    str r1, [r0], #4
     subs r2, r2, #1
+    bne fill
+    bx lr
+
+rect:
+1: mov r5, r0
+    mov r6, r3
+2: strh r1, [r5], #2
+    subs r6, r6, #1
+    bne 2b
+    add r0, r0, #240
+    subs r4, r4, #1
     bne 1b
-     
-    ldr r0, =VRAM
-    ldr r1, =0x03020100
-    str r1, [r0]
-2:
-    b 2b
-   
-palette:
-    .2byte 0x0000, 0x001f, 0x03e0, 0x7c00
+    bx lr
+
+vsync:
+    ldr r0, =0x04000006
+1: ldrh r1, [r0]
+    cmp r1, #160
+    bge 1b
+2: ldrh r1, [r0]
+    cmp r1, #160
+    blt 2b
+    bx lr
 </pre><br>
 
 <p>
 完成<br>
-<img src="gba_asm_bg4/3.jpg" class="maxSize"><br>
-<img src="gba_asm_bg4/4.jpg" class="maxSize">
+<img src="gba_asm_bg4/3.jpg" class="maxSize">
 </p>
 
 <!-- tail -->
