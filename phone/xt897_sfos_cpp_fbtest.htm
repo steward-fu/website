@@ -1,0 +1,362 @@
+﻿<!-- head
+ ____________________________________________________________
+|                                                            |
+|    DESIGN + Pat Heard { http://fullahead.org }             |
+|      DATE + 2006.09.12                                     |
+| COPYRIGHT + Free use if this notice is kept in place.      |
+|____________________________________________________________|
+-->
+
+<head>
+<title>司徒的教學網站</title>
+<meta http-equiv="content-type" content="text/html; charset=UTF-8" />
+<meta http-equiv="content-type" content="application/xhtml+xml; charset=UTF-8" />
+<meta name="author" content="fullahead.org" />
+<meta name="keywords" content="XHTML, CSS, template, FullAhead" />
+<meta name="description" content="A valid, XHTML 1.0 template" />
+<meta name="robots" content="index, follow, noarchive" />
+<meta name="googlebot" content="noarchive" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, minimum-scale=0.1, maximum-scale=10.0" />
+
+<link rel="shortcut icon" href="../website.ico" />
+<link rel="stylesheet" type="text/css" href="../styles/shCore.css" />
+<link rel="stylesheet" type="text/css" href="../styles/shThemeDefault.css" />
+<link rel="stylesheet" type="text/css" href="../css/html.css" media="screen" />
+<link rel="stylesheet" type="text/css" href="../css/layout.css" media="screen" />
+
+<script type="text/javascript" src="../scripts/shCore.js"></script>
+<script type="text/javascript" src="../scripts/shBrushAppleScript.js"></script>
+<script type="text/javascript" src="../scripts/shBrushAS3.js"></script>
+<script type="text/javascript" src="../scripts/shBrushAsm.js"></script>
+<script type="text/javascript" src="../scripts/shBrushBash.js"></script>
+<script type="text/javascript" src="../scripts/shBrushColdFusion.js"></script>
+<script type="text/javascript" src="../scripts/shBrushCpp.js"></script>
+<script type="text/javascript" src="../scripts/shBrushD.js"></script>
+<script type="text/javascript" src="../scripts/shBrushCSharp.js"></script>
+<script type="text/javascript" src="../scripts/shBrushCss.js"></script>
+<script type="text/javascript" src="../scripts/shBrushDiff.js"></script>
+<script type="text/javascript" src="../scripts/shBrushErlang.js"></script>
+<script type="text/javascript" src="../scripts/shBrushGolang.js"></script>
+<script type="text/javascript" src="../scripts/shBrushGroovy.js"></script>
+<script type="text/javascript" src="../scripts/shBrushInf.js"></script>
+<script type="text/javascript" src="../scripts/shBrushJavaFX.js"></script>
+<script type="text/javascript" src="../scripts/shBrushJava.js"></script>
+<script type="text/javascript" src="../scripts/shBrushJScript.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPas.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPerl.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPhp.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPlain.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPowerShell.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPython.js"></script>
+<script type="text/javascript" src="../scripts/shBrushRuby.js"></script>
+<script type="text/javascript" src="../scripts/shBrushRust.js"></script>
+<script type="text/javascript" src="../scripts/shBrushSass.js"></script>
+<script type="text/javascript" src="../scripts/shBrushScad.js"></script>
+<script type="text/javascript" src="../scripts/shBrushBasic.js"></script>
+<script type="text/javascript" src="../scripts/shBrushVerilog.js"></script>
+<script type="text/javascript" src="../scripts/shBrushScala.js"></script>
+<script type="text/javascript" src="../scripts/shBrushSql.js"></script>
+<script type="text/javascript" src="../scripts/shBrushXml.js"></script>
+<script type="text/javascript" src="../scripts/shBrushFortran.js"></script>
+
+<script type="text/javascript">SyntaxHighlighter.all();</script>
+</head>
+
+<body>
+<div id="wrapper">
+<div id="content">
+
+<div id="header">
+<a href="https://steward-fu.github.io/website/index.htm"><h1><span class="big darkBrown">S</span>teward</h1></a>
+<h2><span class="highlight">分享是一種喜悅、更是一種幸福</span></h2>
+</div>
+
+<div id="page">
+
+<!-- body -->
+<h3><a href="../phone.htm">手機</a> - Motorola XT897 - Sailfish OS 4.4.0.68 - C/C++ - <b>fbtest</b></h3>
+<hr size="1"><br>
+<pre class="brush:cpp">
+#include &lt;errno.h&gt;
+#include &lt;fcntl.h&gt;
+#include &lt;signal.h&gt;
+#include &lt;stdint.h&gt;
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+#include &lt;time.h&gt;
+#include &lt;unistd.h&gt;
+#include &lt;sys/ioctl.h&gt;
+#include &lt;sys/mman.h&gt;
+#include &lt;linux/fb.h&gt;
+
+#ifndef FBIO_WAITFORVSYNC
+#define FBIO_WAITFORVSYNC _IOW('F', 0x20, __u32)
+#endif
+
+#define BAR_W   32
+#define BAR_DX  8
+
+static volatile sig_atomic_t g_stop;
+
+static void on_signal(int sig)
+{
+    (void)sig;
+    g_stop = 1;
+}
+
+static long long now_us(void)
+{
+    struct timespec ts;
+
+    clock_gettime(CLOCK_MONOTONIC, &amp;ts);
+    return ts.tv_sec * 1000000LL + ts.tv_nsec / 1000;
+}
+
+static uint32_t make_color(const struct fb_var_screeninfo *v,
+                           unsigned r, unsigned g, unsigned b)
+{
+    return ((r &gt;&gt; (8 - v-&gt;red.length)) &lt;&lt; v-&gt;red.offset) |
+           ((g &gt;&gt; (8 - v-&gt;green.length)) &lt;&lt; v-&gt;green.offset) |
+           ((b &gt;&gt; (8 - v-&gt;blue.length)) &lt;&lt; v-&gt;blue.offset) |
+           (v-&gt;transp.length ? (((1u &lt;&lt; v-&gt;transp.length) - 1) &lt;&lt; v-&gt;transp.offset) : 0);
+}
+
+static void fill_rect(uint8_t *buf, int stride, int bytespp,
+                      int x, int y, int w, int h, uint32_t c)
+{
+    for (int j = y; j &lt; y + h; j++) {
+        uint8_t *row = buf + (size_t)j * stride + (size_t)x * bytespp;
+
+        if (bytespp == 4) {
+            uint32_t *p = (uint32_t *)row;
+            for (int i = 0; i &lt; w; i++)
+                p[i] = c;
+        } else {
+            uint16_t *p = (uint16_t *)row;
+            for (int i = 0; i &lt; w; i++)
+                p[i] = (uint16_t)c;
+        }
+    }
+}
+
+static int cmp_ll(const void *a, const void *b)
+{
+    long long x = *(const long long *)a, y = *(const long long *)b;
+
+    return (x &gt; y) - (x &lt; y);
+}
+
+static void report(const char *name, const long long *v, int n)
+{
+    long long *s;
+    long long sum = 0;
+
+    if (n &lt;= 0)
+        return;
+    s = malloc(sizeof(*s) * n);
+    if (!s)
+        return;
+    memcpy(s, v, sizeof(*s) * n);
+    qsort(s, n, sizeof(*s), cmp_ll);
+    for (int i = 0; i &lt; n; i++)
+        sum += s[i];
+
+    printf("%-8s min %6lld  med %6lld  avg %6lld  p99 %6lld  max %6lld us\n",
+           name, s[0], s[n / 2], sum / n, s[(n * 99) / 100], s[n - 1]);
+    free(s);
+}
+
+int main(int argc, char **argv)
+{
+    int frames = 600, use_wait = 1, fill = 1, raw = 0, reblank = 0;
+    int opt, fd, nbuf, bytespp, stride, back, done = 0;
+    struct fb_var_screeninfo var, orig;
+    struct fb_fix_screeninfo fix;
+    uint8_t *fb;
+    size_t map_len;
+    long long *t_draw, *t_pan, *t_wait, *t_period;
+    long long prev_vsync = 0;
+    uint32_t bg[2], fg;
+    __u32 crtc = 0;
+
+    while ((opt = getopt(argc, argv, "n:w:f:rB")) != -1) {
+        switch (opt) {
+        case 'n': frames = atoi(optarg); break;
+        case 'w': use_wait = atoi(optarg); break;
+        case 'f': fill = atoi(optarg); break;
+        case 'r': raw = 1; break;
+        case 'B': reblank = 1; break;
+        default:
+            fprintf(stderr, "usage: %s [-n frames] [-w 0|1] [-f 0|1|2] [-r] [-B]\n", argv[0]);
+            return 1;
+        }
+    }
+    if (frames &lt;= 0)
+        frames = 600;
+
+    fd = open("/dev/fb0", O_RDWR);
+    if (fd &lt; 0) {
+        perror("open /dev/fb0");
+        return 1;
+    }
+    if (ioctl(fd, FBIOGET_VSCREENINFO, &amp;var) || ioctl(fd, FBIOGET_FSCREENINFO, &amp;fix)) {
+        perror("FBIOGET_*SCREENINFO");
+        return 1;
+    }
+    orig = var;
+
+    if (reblank) {
+        if (ioctl(fd, FBIOBLANK, FB_BLANK_POWERDOWN) &lt; 0)
+            perror("FBIOBLANK powerdown");
+        usleep(500 * 1000);
+    }
+    if (ioctl(fd, FBIOBLANK, FB_BLANK_UNBLANK) &lt; 0)
+        perror("FBIOBLANK unblank (continuing)");
+    usleep(reblank ? 500 * 1000 : 200 * 1000);
+
+    bytespp = var.bits_per_pixel / 8;
+    if (bytespp != 2 &amp;&amp; bytespp != 4) {
+        fprintf(stderr, "unsupported bpp %u\n", var.bits_per_pixel);
+        return 1;
+    }
+    stride = fix.line_length;
+    nbuf = var.yres_virtual / var.yres;
+    if (nbuf &lt; 1)
+        nbuf = 1;
+
+    map_len = (size_t)stride * var.yres_virtual;
+    if (map_len &gt; fix.smem_len)
+        map_len = fix.smem_len;
+    fb = mmap(NULL, map_len, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+    if (fb == MAP_FAILED) {
+        perror("mmap");
+        return 1;
+    }
+
+    printf("fb0: %ux%u (virtual %ux%u) %u bpp, line_length %d, %d buffer(s), ypanstep %u\n",
+           var.xres, var.yres, var.xres_virtual, var.yres_virtual,
+           var.bits_per_pixel, stride, nbuf, fix.ypanstep);
+    printf("frames %d, waitforvsync %s, fill mode %d\n",
+           frames, use_wait ? "on" : "off", fill);
+    if (nbuf &lt; 2)
+        printf("warning: single buffer, drawing goes to the visible buffer (expect tearing)\n");
+
+    t_draw = calloc(frames, sizeof(long long));
+    t_pan = calloc(frames, sizeof(long long));
+    t_wait = calloc(frames, sizeof(long long));
+    t_period = calloc(frames, sizeof(long long));
+    if (!t_draw || !t_pan || !t_wait || !t_period) {
+        fprintf(stderr, "out of memory\n");
+        return 1;
+    }
+
+    bg[0] = make_color(&amp;var, 0x20, 0x20, 0x60);
+    bg[1] = make_color(&amp;var, 0x60, 0x20, 0x20);
+    fg = make_color(&amp;var, 0xff, 0xff, 0xff);
+
+    for (int i = 0; i &lt; nbuf; i++)
+        fill_rect(fb + (size_t)i * var.yres * stride, stride, bytespp,
+                  0, 0, var.xres, var.yres, bg[0]);
+
+    signal(SIGINT, on_signal);
+    signal(SIGTERM, on_signal);
+
+    back = (nbuf &gt; 1) ? 1 : 0;
+    for (int f = 0; f &lt; frames &amp;&amp; !g_stop; f++) {
+        uint8_t *buf = fb + (size_t)back * var.yres * stride;
+        int bar_x = (f * BAR_DX) % (var.xres - BAR_W);
+        long long t0, t1, t2, t3;
+
+        t0 = now_us();
+        if (fill == 2)
+            fill_rect(buf, stride, bytespp, 0, 0, var.xres, var.yres, bg[f &amp; 1]);
+        if (fill &gt;= 1) {
+            if (fill == 1 &amp;&amp; f &gt;= nbuf) {
+                int old_x = ((f - nbuf) * BAR_DX) % (var.xres - BAR_W);
+                fill_rect(buf, stride, bytespp, old_x, 0, BAR_W, var.yres, bg[0]);
+            }
+            fill_rect(buf, stride, bytespp, bar_x, 0, BAR_W, var.yres, fg);
+        }
+        t1 = now_us();
+
+        var.xoffset = 0;
+        var.yoffset = back * var.yres;
+        var.activate = FB_ACTIVATE_VBL;
+        if (ioctl(fd, FBIOPAN_DISPLAY, &amp;var) &lt; 0) {
+            perror("FBIOPAN_DISPLAY");
+            if (errno == EPERM)
+                fprintf(stderr, "panel is off (blanked); is mce turning the display off?\n");
+            break;
+        }
+        t2 = now_us();
+
+        if (use_wait &amp;&amp; ioctl(fd, FBIO_WAITFORVSYNC, &amp;crtc) &lt; 0) {
+            perror("FBIO_WAITFORVSYNC");
+            use_wait = 0;
+        }
+        t3 = now_us();
+
+        t_draw[f] = t1 - t0;
+        t_pan[f] = t2 - t1;
+        t_wait[f] = t3 - t2;
+        t_period[f] = prev_vsync ? (t3 - prev_vsync) : 0;
+        prev_vsync = t3;
+        done = f + 1;
+
+        if (nbuf &gt; 1)
+            back = (back + 1) % nbuf;
+    }
+
+    orig.activate = FB_ACTIVATE_VBL;
+    ioctl(fd, FBIOPAN_DISPLAY, &amp;orig);
+
+    if (raw) {
+        printf("# frame draw pan wait period (us)\n");
+        for (int i = 0; i &lt; done; i++)
+            printf("%d %lld %lld %lld %lld\n", i, t_draw[i], t_pan[i], t_wait[i], t_period[i]);
+    }
+
+    printf("\n%d frames\n", done);
+    report("draw", t_draw, done);
+    report("pan", t_pan, done);
+    if (use_wait)
+        report("wait", t_wait, done);
+    if (done &gt; 1) {
+        long long *p = t_period + 1;
+        int n = done - 1;
+        long long *s = malloc(sizeof(*s) * n);
+        long long sum = 0, med;
+        int missed = 0;
+
+        report("period", p, n);
+        if (s) {
+            memcpy(s, p, sizeof(*s) * n);
+            qsort(s, n, sizeof(*s), cmp_ll);
+            med = s[n / 2];
+            for (int i = 0; i &lt; n; i++) {
+                sum += p[i];
+                if (p[i] &gt; med + med / 2)
+                    missed++;
+            }
+            printf("rate     %.2f fps (avg), median period %lld us = %.2f Hz\n",
+                   1e6 * n / (double)sum, med, med ? 1e6 / med : 0.0);
+            printf("missed   %d frame(s) took &gt; 1.5x median period\n", missed);
+            free(s);
+        }
+    }
+
+    munmap(fb, map_len);
+    close(fd);
+    return 0;
+}
+</pre>
+
+<!-- tail -->
+<br>
+</div>
+
+</div>
+</div>
+</body>
+</html>
