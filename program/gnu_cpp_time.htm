@@ -373,27 +373,21 @@ diff time
 #include &lt;sys/time.h&gt;
 #include &lt;unistd.h&gt;
 
+static long elapsed_us(const struct timespec *a, const struct timespec *b)
+{
+    return (b-&gt;tv_sec - a-&gt;tv_sec) * 1000000L + (b-&gt;tv_nsec - a-&gt;tv_nsec) / 1000L;
+}
+
 int main(int argc, char *argv[])
 {
-    struct timeval start, end;
-    long mtime, seconds, useconds;
+    struct timespec start = { 0 };
+    struct timespec end = { 0 };
 
-    gettimeofday(&amp;start, NULL);
-
-    // ....
-
-    gettimeofday(&amp;end, NULL);
-
-    seconds = end.tv_sec - start.tv_sec;
-    useconds = end.tv_usec - start.tv_usec;
-    if (useconds &lt; 0) {
-        seconds--;
-        useconds += 1000000;
-    }
-    mtime = ((seconds) * 1000 + useconds/1000.0) + 0.5;
-
-    printf("Elapsed time: %ld seconds, %ld microseconds\n", seconds, useconds);
-    printf("Elapsed time in milliseconds: %ld ms\n", mtime);
+    clock_gettime(CLOCK_MONOTONIC, &amp;start);
+    // ...
+    clock_gettime(CLOCK_MONOTONIC, &amp;end);
+ 
+    printf("%d\n", elapsed_us(&amp;start, &amp;end));
 
     return 0;
 }

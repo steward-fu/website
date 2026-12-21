@@ -92,67 +92,44 @@ main.c
 #include &lt;sys/time.h&gt;
 #include &lt;time.h&gt;
 
-#define W 544
-#define H 960
- 
+#define W       544
+#define H       960
+#define FRAMES  600   
 #define FB_SIZE (W * H * 4 * 2)
- 
-static int fb_dev = -1;
-static uint32_t *fb_mem = NULL;
-struct fb_var_screeninfo vinfo = {0};
- 
-static int fb_init(void)
+  
+static long elapsed_us(const struct timespec *a, const struct timespec *b)
 {
-    fb_dev = open("/dev/fb0", O_RDWR);
-    if (fb_dev &lt; 0) {
-        printf("failed to open /dev/fb0\n");
-        return -1;
-    }
- 
-    if (ioctl(fb_dev, FBIOGET_VSCREENINFO, &amp;vinfo) &lt; 0) {
-        close(fb_dev);
-        printf("failed to ioctl /dev/fb0\n");
-        return -1;
-    }
-   
-    fb_mem = (uint32_t *)mmap(NULL, FB_SIZE, PROT_READ | PROT_WRITE, MAP_SHARED, fb_dev, 0);
-    if (fb_mem == (void *)-1) {
-        close(fb_dev);
-        printf("failed to mmap /dev/fb0\n");
-        return -1;
-    }
-    memset(fb_mem, 0 , FB_SIZE);
-    return 0;
+    return (b-&gt;tv_sec - a-&gt;tv_sec) * 1000000L + (b-&gt;tv_nsec - a-&gt;tv_nsec) / 1000L;
 }
- 
-static int fb_uninit(void)
-{
-    munmap(fb_mem, FB_SIZE);
-    fb_mem = NULL;
- 
-    close(fb_dev);
-    fb_dev = -1;
-    return 0;
-}
- 
+
 int main(int argc, char **argv)
 {
-    int x = 0, y = 0;
-    uint32_t *p = NULL, cc = 0, ret = 0;
+    int fb_dev = -1;
+    uint32_t *fb_mem = NULL;
+    struct fb_var_screeninfo var = { 0 };
+  
+    fb_dev = open("/dev/fb0", O_RDWR);
+    ioctl(fb_dev, FBIOGET_VSCREENINFO, &amp;var);
+    fb_mem = (uint32_t *)mmap(NULL, FB_SIZE, PROT_READ | PROT_WRITE, MAP_SHARED, fb_dev, 0);
+    memset(fb_mem, 0 , FB_SIZE);
+    
+    ioctl(fb_dev, FBIOBLANK, FB_BLANK_UNBLANK);
+    usleep(200 * 1000); 
+
+    int cc = 0 ;
+    int cnt = FRAMES;
+    int diff[FRAMES] = { 0 };
+    struct timeval start = { 0 };
+    struct timeval end = { 0 };
     uint32_t col[] = { 0xff0000ff, 0xff00ff00, 0xffff0000 };
  
-    fb_init();
- 
-    vinfo.yres_virtual = vinfo.yres * 2;
-    ioctl(fb_dev, FBIOPUT_VSCREENINFO, &amp;vinfo);
-
-    int cnt = 600;
-    struct timeval start, end;
-    long mtime, seconds, useconds;
- 
     while (cnt--) {
-        gettimeofday(&amp;start, NULL);
-        ioctl(fb_dev, FBIO_WAITFORVSYNC, &amp;ret);
+        int x = 0;
+        int y = 0;
+        int r = 0;
+        uint32_t *p = NULL;
+        struct timespec start = { 0 };
+        struct timespec end = { 0 };
 
         p = fb_mem + (W * H * (cc % 2));
         for (y = 0; y &lt; H; y++) {
@@ -160,21 +137,22 @@ int main(int argc, char **argv)
                 *p++= col[cc % 3];
             }
         }
-        vinfo.yoffset = (cc % 2) * vinfo.yres;
-        ioctl(fb_dev, FBIOPAN_DISPLAY, &amp;vinfo);
-        cc += 1;
+        clock_gettime(CLOCK_MONOTONIC, &amp;start);
+        var.yoffset = (cc % 2) * var.yres;
+        ioctl(fb_dev, FBIOPAN_DISPLAY, &amp;var);
+        ioctl(fb_dev, FBIO_WAITFORVSYNC, &amp;r);
+        clock_gettime(CLOCK_MONOTONIC, &amp;end);
 
-        gettimeofday(&amp;end, NULL); 
-        seconds = end.tv_sec - start.tv_sec;
-        useconds = end.tv_usec - start.tv_usec;
-        if (useconds &lt; 0) {
-            seconds--;
-            useconds += 1000000;
-        }
-        printf("%ld\n", useconds);
+        diff[cc] = elapsed_us(&amp;start, &amp;end);
+        cc += 1; 
     }
-    fb_uninit();
+    munmap(fb_mem, FB_SIZE);
+    close(fb_dev);
 
+    for (int i = 0; i &lt; FRAMES; ++i) {
+        printf("%d, %d\n", diff[i], i);
+    }
+ 
     return 0;
 }
 </pre>
