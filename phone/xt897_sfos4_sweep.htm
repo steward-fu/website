@@ -78,19 +78,6 @@
 <hr size="1"><br>
 <pre>
 #!/bin/bash
-# Sweep osc_adj under lipstick and find the matching refx100.
-#
-#   ./sweep.sh [runs] [frames] [osc_adj ...]
-#       default: 3 runs, 900 frames, osc_adj 0x63 0x64 0x65 0x66 0x67
-#   e.g. ./sweep.sh 3 900 0x60 0x61 0x62 0x63 0x64 0x65 0x66 0x67
-#
-# For each osc_adj:
-#   1. refx100 = provisional value from a rough rate table, x 1.04 (high side)
-#   2. fbreinit, one wlfill run  -&gt; measured rate
-#   3. refx100 = measured rate x 101 (1% above), fbreinit again
-#   4. wlfill x runs             -&gt; min / avg / max, missed
-# At the end the panel goes back to 0x67 / 6540.
-
 RUNS=${1:-3}
 FRAMES=${2:-900}
 shift $(( $# &lt; 2 ? $# : 2 ))
@@ -99,15 +86,14 @@ LIST=${*:-0x63 0x64 0x65 0x66 0x67}
 OSC_NORMAL=0x67
 REFX_NORMAL=6540
 
-# rough rate x100 for osc_adj bits[2:0], only used for the provisional refx100
 EST_X100=(3482 3915 4392 4674 5180 5572 5925 6289)
 
 OSC=/sys/module/mipi_mot_cmd_auo_qhd_430/parameters/osc_adj
 REFX=/sys/kernel/debug/msm_fb/0/refx100
+MCE=/usr/sbin/mcetool
 
 cd "$(dirname "$0")" || exit 1
 [ -x ./wlfill ] || { echo "wlfill not found in $(pwd)"; exit 1; }
-[ -x ./fbreinit ] || { echo "fbreinit not found in $(pwd)"; exit 1; }
 
 export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/display}
 export WAYLAND_DISPLAY=${WAYLAND_DISPLAY:-wayland-0}
@@ -115,14 +101,44 @@ export EGL_PLATFORM=${EGL_PLATFORM:-wayland}
 
 sudo -v || exit 1
 
+mce_state() {
+    "$MCE" | awk -F: -v k="$1" '$1 == k { gsub(/^[ \t]+/, "", $2); print $2 }'
+}
+
+wait_display() {
+    local i
+    for i in $(seq 30); do
+        [ "$(mce_state "Display state")" = "$1" ] &amp;&amp; return 0
+        sleep 0.1
+    done
+    echo "display did not turn $1" &gt;&amp;2
+    return 1
+}
+
+mce_reinit() {
+    local lock ret
+    lock=$(mce_state "Touchscreen/Keypad lock")
+    "$MCE" --set-demo-mode=off &gt; /dev/null
+    "$MCE" -n &gt; /dev/null
+    wait_display off
+    ret=$?
+    sleep 0.2
+    "$MCE" -U &gt; /dev/null
+    wait_display on || ret=1
+    if [ "$lock" = "unlocked" ]; then
+        "$MCE" -k unlocked &gt; /dev/null
+    fi
+    "$MCE" --set-demo-mode=on &gt; /dev/null
+    return $ret
+}
+
 set_panel() {
     echo "$1" | sudo tee "$OSC" &gt; /dev/null
     echo "$2" | sudo tee "$REFX" &gt; /dev/null
-    ./fbreinit 200 || exit 1
+    mce_reinit || exit 1
     sleep 1
 }
 
-# prints "&lt;fps&gt; &lt;missed&gt;" or nothing on failure
 measure() {
     local out
     out=$(./wlfill -n "$FRAMES" 2&gt;&amp;1)
@@ -142,7 +158,7 @@ restore() {
 sudo lcd on &gt; /dev/null
 trap restore EXIT INT TERM
 
-LOG=sweep.log
+LOG=/tmp/sweep.log
 : &gt; "$LOG"
 TABLE=""
 
@@ -200,79 +216,8 @@ printf "$TABLE" | while read -r o mn av mx rx m; do
     printf '%-8s %8s %8s %8s %8s %7s%s\n' "$o" "$mn" "$av" "$mx" "$rx" "$m" "$mark"
 done
 echo "================================================================"
-echo "min/avg/max = wlfill fps under lipstick (after fbreinit)"
-echo "full output: $(pwd)/$LOG"
-</pre><br>
-
-<p>
-執行
-</p>
-<pre>
-$ ./sweep.sh 3 900 0x60 0x61 0x62 0x63 0x64 0x65 0x66 0x67
-    sweep: 0x60 0x61 0x62 0x63 0x64 0x65 0x66 0x67, 3 runs x 900 frames each
-
-    osc_adj 0x60: provisional refx100 3621
-      first run 35.27 fps -&gt; refx100 3562
-      run 1  35.26 fps  missed 0
-      run 2  35.25 fps  missed 0
-      run 3  35.25 fps  missed 0
-
-    osc_adj 0x61: provisional refx100 4071
-      first run 39.74 fps -&gt; refx100 4014
-      run 1  39.73 fps  missed 0
-      run 2  39.73 fps  missed 0
-      run 3  39.73 fps  missed 0
-
-    osc_adj 0x62: provisional refx100 4567
-      first run 44.87 fps -&gt; refx100 4532
-      run 1  44.87 fps  missed 0
-      run 2  44.87 fps  missed 0
-      run 3  44.87 fps  missed 0
-
-    osc_adj 0x63: provisional refx100 4860
-      first run 47.85 fps -&gt; refx100 4833
-      run 1  47.85 fps  missed 0
-      run 2  47.85 fps  missed 0
-      run 3  47.85 fps  missed 0
-
-    osc_adj 0x64: provisional refx100 5387
-      first run 52.73 fps -&gt; refx100 5326
-      run 1  52.72 fps  missed 0
-      run 2  52.74 fps  missed 0
-      run 3  52.73 fps  missed 0
-
-    osc_adj 0x65: provisional refx100 5794
-      first run 56.88 fps -&gt; refx100 5745
-      run 1  56.89 fps  missed 0
-      run 2  56.89 fps  missed 0
-      run 3  56.90 fps  missed 0
-
-    osc_adj 0x66: provisional refx100 6162
-      first run 60.77 fps -&gt; refx100 6138
-      run 1  60.77 fps  missed 0
-      run 2  60.76 fps  missed 0
-      run 3  60.70 fps  missed 1
-
-    osc_adj 0x67: provisional refx100 6540
-      first run 64.75 fps -&gt; refx100 6540
-      run 1  64.76 fps  missed 0
-      run 2  64.61 fps  missed 5
-      run 3  64.76 fps  missed 0
-    ================================================================
-    osc_adj       min      avg      max  refx100  missed
-    0x60        34.82    35.25    35.25    35.26  3562 0
-    0x61        39.15    39.73    39.73    39.73  4014 0
-    0x62        43.92    44.87    44.87    44.87  4532 0
-    0x63        46.74    47.85    47.85    47.85  4833 0
-    0x64        51.80    52.72    52.73    52.74  5326 0
-    0x65        55.72    56.89    56.89    56.90  5745 0
-    0x66        59.25    60.70    60.74    60.77  6138 1
-    0x67        62.89    64.61    64.71    64.76  6540 5  &gt;= 60
-    ================================================================
-    min/avg/max = wlfill fps under lipstick (after fbreinit)
-    full output: /home/nemo/Downloads/sweep.log
-
-    restoring osc_adj=0x67 refx100=6540 ...
+echo "min/avg/max = wlfill fps under lipstick (after mce blank/unblank)"
+echo "full output: $LOG"
 </pre>
 
 <!-- tail -->
