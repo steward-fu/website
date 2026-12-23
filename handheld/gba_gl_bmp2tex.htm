@@ -1,0 +1,142 @@
+﻿<!-- head
+ ____________________________________________________________
+|                                                            |
+|    DESIGN + Pat Heard { http://fullahead.org }             |
+|      DATE + 2006.09.12                                     |
+| COPYRIGHT + Free use if this notice is kept in place.      |
+|____________________________________________________________|
+-->
+
+<head>
+<title>司徒的教學網站</title>
+<meta http-equiv="content-type" content="text/html; charset=UTF-8" />
+<meta http-equiv="content-type" content="application/xhtml+xml; charset=UTF-8" />
+<meta name="author" content="fullahead.org" />
+<meta name="keywords" content="XHTML, CSS, template, FullAhead" />
+<meta name="description" content="A valid, XHTML 1.0 template" />
+<meta name="robots" content="index, follow, noarchive" />
+<meta name="googlebot" content="noarchive" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, minimum-scale=0.1, maximum-scale=10.0" />
+
+<link rel="shortcut icon" href="../website.ico" />
+<link rel="stylesheet" type="text/css" href="../styles/shCore.css" />
+<link rel="stylesheet" type="text/css" href="../styles/shThemeDefault.css" />
+<link rel="stylesheet" type="text/css" href="../css/html.css" media="screen" />
+<link rel="stylesheet" type="text/css" href="../css/layout.css" media="screen" />
+
+<script type="text/javascript" src="../scripts/shCore.js"></script>
+<script type="text/javascript" src="../scripts/shBrushAppleScript.js"></script>
+<script type="text/javascript" src="../scripts/shBrushAS3.js"></script>
+<script type="text/javascript" src="../scripts/shBrushAsm.js"></script>
+<script type="text/javascript" src="../scripts/shBrushBash.js"></script>
+<script type="text/javascript" src="../scripts/shBrushColdFusion.js"></script>
+<script type="text/javascript" src="../scripts/shBrushCpp.js"></script>
+<script type="text/javascript" src="../scripts/shBrushD.js"></script>
+<script type="text/javascript" src="../scripts/shBrushCSharp.js"></script>
+<script type="text/javascript" src="../scripts/shBrushCss.js"></script>
+<script type="text/javascript" src="../scripts/shBrushDiff.js"></script>
+<script type="text/javascript" src="../scripts/shBrushErlang.js"></script>
+<script type="text/javascript" src="../scripts/shBrushGolang.js"></script>
+<script type="text/javascript" src="../scripts/shBrushGroovy.js"></script>
+<script type="text/javascript" src="../scripts/shBrushInf.js"></script>
+<script type="text/javascript" src="../scripts/shBrushJavaFX.js"></script>
+<script type="text/javascript" src="../scripts/shBrushJava.js"></script>
+<script type="text/javascript" src="../scripts/shBrushJScript.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPas.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPerl.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPhp.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPlain.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPowerShell.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPython.js"></script>
+<script type="text/javascript" src="../scripts/shBrushRuby.js"></script>
+<script type="text/javascript" src="../scripts/shBrushRust.js"></script>
+<script type="text/javascript" src="../scripts/shBrushSass.js"></script>
+<script type="text/javascript" src="../scripts/shBrushScad.js"></script>
+<script type="text/javascript" src="../scripts/shBrushBasic.js"></script>
+<script type="text/javascript" src="../scripts/shBrushVerilog.js"></script>
+<script type="text/javascript" src="../scripts/shBrushScala.js"></script>
+<script type="text/javascript" src="../scripts/shBrushSql.js"></script>
+<script type="text/javascript" src="../scripts/shBrushXml.js"></script>
+<script type="text/javascript" src="../scripts/shBrushFortran.js"></script>
+
+<script type="text/javascript">SyntaxHighlighter.all();</script>
+</head>
+
+<body>
+<div id="wrapper">
+<div id="content">
+
+<div id="header">
+<a href="https://steward-fu.github.io/website/index.htm"><h1><span class="big darkBrown">S</span>teward</h1></a>
+<h2><span class="highlight">分享是一種喜悅、更是一種幸福</span></h2>
+</div>
+
+<div id="page">
+
+<!-- body -->
+<h3><a href="../index.htm">掌機</a> - Game Boy Advance - TinyGL - <b>bmp2tex.py</b></h3>
+<hr size="1"><br>
+<pre>
+#!/usr/bin/env python3
+"""Convert an image (e.g. main.bmp) into a 256x256 RGB565 C array for TinyGL.
+
+TinyGL textures are always 256x256. The image is resized with nearest
+neighbour (as TinyGL itself does) and written top row first, so texture
+coordinate t=0 is the top of the picture, as with the Windows code.
+
+    python3 bmp2tex.py main.bmp main_bmp.h
+    python3 bmp2tex.py --test main_bmp.h      # generated test pattern
+
+Needs Pillow (pip install pillow).
+"""
+import sys
+from PIL import Image, ImageDraw
+
+SIZE = 256
+
+
+def test_pattern():
+    im = Image.new("RGB", (SIZE, SIZE))
+    d = ImageDraw.Draw(im)
+    for y in range(8):
+        for x in range(8):
+            r = x * 255 // 7
+            b = y * 255 // 7
+            c = (r, 255 - (r + b) // 2, b) if (x + y) % 2 else (255, 255, 255)
+            d.rectangle([x * 32, y * 32, x * 32 + 31, y * 32 + 31], fill=c)
+    d.rectangle([0, 0, SIZE - 1, SIZE - 1], outline=(0, 0, 0), width=6)
+    # an arrow pointing up, to show which way the texture is oriented
+    d.polygon([(128, 30), (80, 110), (176, 110)], fill=(0, 0, 0))
+    d.rectangle([108, 110, 148, 200], fill=(0, 0, 0))
+    return im
+
+
+def main():
+    if len(sys.argv) != 3:
+        sys.exit(__doc__)
+    src, out = sys.argv[1], sys.argv[2]
+    im = test_pattern() if src == "--test" else Image.open(src).convert("RGB")
+    im = im.resize((SIZE, SIZE), Image.NEAREST)
+    px = list(im.getdata())
+    words = [((r &amp; 0xF8) &lt;&lt; 8) | ((g &amp; 0xFC) &lt;&lt; 3) | (b &gt;&gt; 3) for r, g, b in px]
+    with open(out, "w") as f:
+        f.write("/* Generated by bmp2tex.py from %s: 256x256 RGB565, top row first. */\n"
+                % ("a test pattern" if src == "--test" else src))
+        f.write("static const unsigned short main_bmp[256 * 256] = {\n")
+        for i in range(0, len(words), 16):
+            f.write("    " + ", ".join("0x%04X" % w for w in words[i:i + 16]) + ",\n")
+        f.write("};\n")
+
+
+if __name__ == "__main__":
+    main()
+</pre>
+
+<!-- tail -->
+<br>
+</div>
+
+</div>
+</div>
+</body>
+</html>
