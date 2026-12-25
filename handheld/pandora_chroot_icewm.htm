@@ -1,0 +1,199 @@
+﻿<!-- head
+ ____________________________________________________________
+|                                                            |
+|    DESIGN + Pat Heard { http://fullahead.org }             |
+|      DATE + 2006.09.12                                     |
+| COPYRIGHT + Free use if this notice is kept in place.      |
+|____________________________________________________________|
+-->
+
+<head>
+<title>司徒的教學網站</title>
+<meta http-equiv="content-type" content="text/html; charset=UTF-8" />
+<meta http-equiv="content-type" content="application/xhtml+xml; charset=UTF-8" />
+<meta name="author" content="fullahead.org" />
+<meta name="keywords" content="XHTML, CSS, template, FullAhead" />
+<meta name="description" content="A valid, XHTML 1.0 template" />
+<meta name="robots" content="index, follow, noarchive" />
+<meta name="googlebot" content="noarchive" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, minimum-scale=0.1, maximum-scale=10.0" />
+
+<link rel="shortcut icon" href="../website.ico" />
+<link rel="stylesheet" type="text/css" href="../styles/shCore.css" />
+<link rel="stylesheet" type="text/css" href="../styles/shThemeDefault.css" />
+<link rel="stylesheet" type="text/css" href="../css/html.css" media="screen" />
+<link rel="stylesheet" type="text/css" href="../css/layout.css" media="screen" />
+
+<script type="text/javascript" src="../scripts/shCore.js"></script>
+<script type="text/javascript" src="../scripts/shBrushAppleScript.js"></script>
+<script type="text/javascript" src="../scripts/shBrushAS3.js"></script>
+<script type="text/javascript" src="../scripts/shBrushAsm.js"></script>
+<script type="text/javascript" src="../scripts/shBrushBash.js"></script>
+<script type="text/javascript" src="../scripts/shBrushColdFusion.js"></script>
+<script type="text/javascript" src="../scripts/shBrushCpp.js"></script>
+<script type="text/javascript" src="../scripts/shBrushD.js"></script>
+<script type="text/javascript" src="../scripts/shBrushCSharp.js"></script>
+<script type="text/javascript" src="../scripts/shBrushCss.js"></script>
+<script type="text/javascript" src="../scripts/shBrushDiff.js"></script>
+<script type="text/javascript" src="../scripts/shBrushErlang.js"></script>
+<script type="text/javascript" src="../scripts/shBrushGolang.js"></script>
+<script type="text/javascript" src="../scripts/shBrushGroovy.js"></script>
+<script type="text/javascript" src="../scripts/shBrushInf.js"></script>
+<script type="text/javascript" src="../scripts/shBrushJavaFX.js"></script>
+<script type="text/javascript" src="../scripts/shBrushJava.js"></script>
+<script type="text/javascript" src="../scripts/shBrushJScript.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPas.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPerl.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPhp.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPlain.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPowerShell.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPython.js"></script>
+<script type="text/javascript" src="../scripts/shBrushRuby.js"></script>
+<script type="text/javascript" src="../scripts/shBrushRust.js"></script>
+<script type="text/javascript" src="../scripts/shBrushSass.js"></script>
+<script type="text/javascript" src="../scripts/shBrushScad.js"></script>
+<script type="text/javascript" src="../scripts/shBrushBasic.js"></script>
+<script type="text/javascript" src="../scripts/shBrushVerilog.js"></script>
+<script type="text/javascript" src="../scripts/shBrushScala.js"></script>
+<script type="text/javascript" src="../scripts/shBrushSql.js"></script>
+<script type="text/javascript" src="../scripts/shBrushXml.js"></script>
+<script type="text/javascript" src="../scripts/shBrushFortran.js"></script>
+
+<script type="text/javascript">SyntaxHighlighter.all();</script>
+</head>
+
+<body>
+<div id="wrapper">
+<div id="content">
+
+<div id="header">
+<a href="https://steward-fu.github.io/website/index.htm"><h1><span class="big darkBrown">S</span>teward</h1></a>
+<h2><span class="highlight">分享是一種喜悅、更是一種幸福</span></h2>
+</div>
+
+<div id="page">
+
+<!-- body -->
+<h3><a href="../index.htm">掌機</a> - Pandora(1GHz) - Chroot - <b>icewm</b></h3>
+<hr size="1"><br>
+<pre class="brush:bash">
+#!/bin/sh
+# icewm - run the chroot Debian IceWM desktop on the Pandora's own X display (:0)
+#
+#   icewm         (as root) log out XFCE, start IceWM from the chroot.
+#                Logging out of IceWM brings the Pandora's XFCE back.
+#   icewm hold    (internal) placeholder session that ~/.xinitrc runs
+#                while IceWM is up; ends when IceWM ends.
+#
+# Same script as lxde / xfce4 / icewm; only the names above differ.
+OS=bookworm
+CHUSER=steward
+CHROOT=/media/Linux/$OS
+FLAG=/tmp/chroot-desktop.running   # shared: one chroot desktop at a time
+LOG=/tmp/icewm.log
+SELF=$(readlink -f "$0")
+export DISPLAY=:0
+
+case "$1" in
+hold)
+    while [ -e "$FLAG" ]; do sleep 1; done
+    exit 0
+    ;;
+run)
+    ;;
+*)
+    if [ "$(whoami)" != "root" ]; then
+        echo "Run me as root !"
+        exit 1
+    fi
+    if [ -e "$FLAG" ]; then
+        echo "A chroot desktop is already running ($FLAG exists)"
+        exit 1
+    fi
+    if [ ! -x "$CHROOT/usr/bin/icewm-session" ]; then
+        echo "icewm-session not found in $CHROOT (apt install icewm in the chroot)"
+        exit 1
+    fi
+    # Detach: logging out XFCE closes the terminal this was started from
+    setsid nohup "$SELF" run &lt;/dev/null &gt;"$LOG" 2&gt;&amp;1 &amp;
+    echo "Starting IceWM... (log: $LOG)"
+    exit 0
+    ;;
+esac
+
+# ---- detached part, running as root ----
+set -x
+
+bind() {
+    grep -q " $CHROOT$1 " /proc/mounts &amp;&amp; return 0
+    mkdir -p "$CHROOT$1"
+    mount -o bind "$1" "$CHROOT$1"
+}
+for d in /dev /sys /proc /dev/pts /dev/shm /tmp/.X11-unix; do
+    bind "$d"
+done
+
+touch "$FLAG"
+
+setload() {
+    echo "$1" &gt; /tmp/gui.load
+    chown "$CHUSER" /tmp/gui.load
+}
+
+# Log out XFCE; ~/.xinitrc then runs whatever /tmp/gui.load says
+XPID=$(pidof xfce4-session | cut -d' ' -f1)
+if [ -n "$XPID" ]; then
+    setload "$SELF hold"
+    BUS=$(tr '\0' '\n' &lt; "/proc/$XPID/environ" | grep '^DBUS_SESSION_BUS_ADDRESS=')
+    su "$CHUSER" -c "env DISPLAY=:0 $BUS xfce4-session-logout --logout --fast"
+    i=0
+    while pidof xfce4-session xfwm4 xfce4-panel xfdesktop &gt;/dev/null &amp;&amp; [ $i -lt 20 ]; do
+        sleep 1
+        i=$((i+1))
+    done
+    pidof xfce4-session &gt;/dev/null &amp;&amp; kill $(pidof xfce4-session)
+    # Anything of the host XFCE still holding the screen (a window manager
+    # left running blocks the chroot one), host processes only
+    for pid in $(pidof xfwm4 xfce4-panel xfdesktop); do
+        [ "$(readlink /proc/$pid/root)" = "/" ] &amp;&amp; kill $pid
+    done
+    sleep 1
+else
+    echo "xfce4-session not running; starting IceWM on the current display"
+fi
+
+XAUTHORITY=/var/run/slim.auth xhost +local:
+
+chroot "$CHROOT" su - "$CHUSER" -c "DISPLAY=:0 CHROOT_DESKTOP_SESSION=1 dbus-launch --exit-with-session icewm-session"
+
+# ---- IceWM logged out ----
+# Logout only ends the session manager; the X server stays up (it is shared with XFCE),
+# so its window manager, panel, ibus ... keep running. Stop every process
+# inside the chroot that belongs to this session (tagged above).
+session_pids() {
+    for p in /proc/[0-9]*; do
+        [ "$(readlink "$p/root" 2&gt;/dev/null)" = "$CHROOT" ] || continue
+        tr '\0' '\n' &lt; "$p/environ" 2&gt;/dev/null | grep -qx 'CHROOT_DESKTOP_SESSION=1' || continue
+        echo "${p#/proc/}"
+    done
+}
+PIDS=$(session_pids)
+[ -n "$PIDS" ] &amp;&amp; kill $PIDS
+sleep 3
+PIDS=$(session_pids)
+[ -n "$PIDS" ] &amp;&amp; kill -9 $PIDS
+
+# Hand the display back to XFCE
+[ -n "$XPID" ] &amp;&amp; setload startxfce4
+rm -f "$FLAG"
+# /tmp/.X11-unix stays bound: "cli" shells use it too
+</pre>
+
+<!-- tail -->
+<br>
+</div>
+
+</div>
+</div>
+</body>
+</html>
