@@ -100,35 +100,38 @@ BG Mode對應的解析度<br>
 main.S
 </p>
 <pre class="brush:asm">
+    .equ REG_DISPCNT, 0x04000000
+    .equ VRAM, 0x06000000
+
     .arm
     .global main
 
     .text
     .align 2
 main:
-    ldr r0, =0x06000000
-    ldr r1, =0x7C007C00
-    ldr r2, =10240
-fill:
-    str r1, [r0], #4
+    ldr r0, =VRAM + (64 * 160) * 2
+    ldr r1, =0x7FFF
+    mov r2, #160
+line:
+    strh r1, [r0], #2
     subs r2, r2, #1
-    bne fill
+    bne line
 
-    ldr r0, =0x06000000 + (64 * 160 + 80) * 2
+    ldr r0, =VRAM + (32 * 160 + 80) * 2
     ldr r1, =0x001F
     strh r1, [r0]
 
-    ldr r0, =0x04000000
+    ldr r0, =REG_DISPCNT
     ldr r1, =0x0405
     strh r1, [r0]
 
-forever:
-    b forever
+loop:
+    b loop
 </pre><br>
 
 <p>
 完成<br>
-<img src="gba_asm_bg5/2.jpg" class="maxSize">
+<img style="border:0px" src="gba_asm_bg5/2.jpg" class="maxSize">
 </p>
 
 <!-- tail -->

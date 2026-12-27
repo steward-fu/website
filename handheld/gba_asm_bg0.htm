@@ -117,105 +117,78 @@ BG0CNT<br>
 <img src="gba_asm_bg0/2.jpg" class="maxSize"><br><br>
 
 Screen Size<br>
+<img src="gba_asm_bg0/11.jpg" class="maxSize"><br><br>
+
+Palette<br>
 <img src="gba_asm_bg0/12.jpg" class="maxSize"><br><br>
+
+Map<br>
+<img src="gba_asm_bg0/13.jpg" class="maxSize"><br><br>
 
 main.S
 </p>
 <pre class="brush:asm">
+    .equ REG_DISPCNT, 0x04000000
+    .equ REG_BG0CNT, 0x04000008
+    .equ BG_PALETTE, 0x05000000
+    .equ BG_TILES, 0x06000000
+    .equ BG_MAP, 0x0600F800
+
     .arm
     .global main
 
     .text
     .align 2
 main:
-    ldr r0, =palette
-    ldr r1, =0x05000000
-    mov r2, #2
-    bl copy32
+    ldr r0, =BG_PALETTE
+    ldr r1, =0x001F
+    strh r1, [r0, #2]
+    ldr r1, =0x7FFF
+    strh r1, [r0, #4]
 
-    ldr r0, =tiles
-    ldr r1, =0x06000000
-    mov r2, #16
-    bl copy32
-
-    ldr r0, =0x0600F800
-    mov r2, #0
-row:
-    mov r1, #0
-col:
-    add r3, r1, r2
-    and r3, r3, #1
-    strh r3, [r0], #2
-    add r1, r1, #1
-    cmp r1, #32
-    blt col
-    add r2, r2, #1
-    cmp r2, #32
-    blt row
-
-    ldr r10, =0x04000000
-    mov r1, #(31 &lt;&lt; 8)
-    strh r1, [r10, #0x08]
-    mov r1, #0x0100
-    strh r1, [r10]
-
-    ldr r11, =0x04000130
-    mov r8, #0
-    mov r9, #0
-loop:
-    bl vsync
-
-    ldrh r0, [r11]
-    tst r0, #0x10
-    addeq r8, r8, #1
-    tst r0, #0x20
-    subeq r8, r8, #1
-    tst r0, #0x40
-    subeq r9, r9, #1
-    tst r0, #0x80
-    addeq r9, r9, #1
-
-    strh r8, [r10, #0x10]
-    strh r9, [r10, #0x12]
-    b loop
-
-copy32:
+    ldr r0, =tile
+    ldr r1, =BG_TILES + 32
+    mov r2, #8
+copy:
     ldr r3, [r0], #4
     str r3, [r1], #4
     subs r2, r2, #1
-    bne copy32
-    bx lr
+    bne copy
 
-vsync:
-    ldr r0, =0x04000006
-1: ldrh r1, [r0]
-    cmp r1, #160
-    bge 1b
-2: ldrh r1, [r0]
-    cmp r1, #160
-    blt 2b
-    bx lr
+    ldr r0, =BG_MAP
+    mov r1, #1
+    mov r2, #1024
+map:
+    strh r1, [r0], #2
+    subs r2, r2, #1
+    bne map
+
+    ldr r0, =REG_BG0CNT
+    ldr r1, =0x1F00
+    strh r1, [r0]
+
+    ldr r0, =REG_DISPCNT
+    ldr r1, =0x0100
+    strh r1, [r0]
+
+loop:
+    b loop
 
     .align 2
-palette:
-    .hword 0x0000
-    .hword 0x001F
-    .hword 0x7FFF
-    .hword 0x03E0
+tile:
+    .word 0x22222222
+    .word 0x21111112
+    .word 0x21111112
+    .word 0x21111112
+    .word 0x21111112
+    .word 0x21111112
+    .word 0x21111112
+    .word 0x22222222
+</pre><br>
 
-tiles:
-    .word 0x22222222
-    .word 0x21111112, 0x21111112, 0x21111112
-    .word 0x21111112, 0x21111112, 0x21111112
-    .word 0x22222222
-    .word 0x03030303, 0x30303030, 0x03030303, 0x30303030
-    .word 0x03030303, 0x30303030, 0x03030303, 0x30303030
-</pre>
 <p>
-P.S. tiles指的就是<b>BG Character Data</b><br><br>
-
 完成<br>
-<img src="gba_asm_bg0/10.jpg" class="maxSize">
+<img style="border:0px" src="gba_asm_bg0/10.jpg" class="maxSize">
 </p>
 
 <!-- tail -->
