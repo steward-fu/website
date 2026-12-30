@@ -1,0 +1,173 @@
+﻿<!-- head
+ ____________________________________________________________
+|                                                            |
+|    DESIGN + Pat Heard { http://fullahead.org }             |
+|      DATE + 2006.09.12                                     |
+| COPYRIGHT + Free use if this notice is kept in place.      |
+|____________________________________________________________|
+-->
+
+<head>
+<title>司徒的教學網站</title>
+<meta http-equiv="content-type" content="text/html; charset=UTF-8" />
+<meta http-equiv="content-type" content="application/xhtml+xml; charset=UTF-8" />
+<meta name="author" content="fullahead.org" />
+<meta name="keywords" content="XHTML, CSS, template, FullAhead" />
+<meta name="description" content="A valid, XHTML 1.0 template" />
+<meta name="robots" content="index, follow, noarchive" />
+<meta name="googlebot" content="noarchive" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, minimum-scale=0.1, maximum-scale=10.0" />
+
+<link rel="shortcut icon" href="../website.ico" />
+<link rel="stylesheet" type="text/css" href="../styles/shCore.css" />
+<link rel="stylesheet" type="text/css" href="../styles/shThemeDefault.css" />
+<link rel="stylesheet" type="text/css" href="../css/html.css" media="screen" />
+<link rel="stylesheet" type="text/css" href="../css/layout.css" media="screen" />
+
+<script type="text/javascript" src="../scripts/shCore.js"></script>
+<script type="text/javascript" src="../scripts/shBrushAppleScript.js"></script>
+<script type="text/javascript" src="../scripts/shBrushAS3.js"></script>
+<script type="text/javascript" src="../scripts/shBrushAsm.js"></script>
+<script type="text/javascript" src="../scripts/shBrushBash.js"></script>
+<script type="text/javascript" src="../scripts/shBrushColdFusion.js"></script>
+<script type="text/javascript" src="../scripts/shBrushCpp.js"></script>
+<script type="text/javascript" src="../scripts/shBrushD.js"></script>
+<script type="text/javascript" src="../scripts/shBrushCSharp.js"></script>
+<script type="text/javascript" src="../scripts/shBrushCss.js"></script>
+<script type="text/javascript" src="../scripts/shBrushDiff.js"></script>
+<script type="text/javascript" src="../scripts/shBrushErlang.js"></script>
+<script type="text/javascript" src="../scripts/shBrushGolang.js"></script>
+<script type="text/javascript" src="../scripts/shBrushGroovy.js"></script>
+<script type="text/javascript" src="../scripts/shBrushInf.js"></script>
+<script type="text/javascript" src="../scripts/shBrushJavaFX.js"></script>
+<script type="text/javascript" src="../scripts/shBrushJava.js"></script>
+<script type="text/javascript" src="../scripts/shBrushJScript.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPas.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPerl.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPhp.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPlain.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPowerShell.js"></script>
+<script type="text/javascript" src="../scripts/shBrushPython.js"></script>
+<script type="text/javascript" src="../scripts/shBrushRuby.js"></script>
+<script type="text/javascript" src="../scripts/shBrushRust.js"></script>
+<script type="text/javascript" src="../scripts/shBrushSass.js"></script>
+<script type="text/javascript" src="../scripts/shBrushScad.js"></script>
+<script type="text/javascript" src="../scripts/shBrushBasic.js"></script>
+<script type="text/javascript" src="../scripts/shBrushVerilog.js"></script>
+<script type="text/javascript" src="../scripts/shBrushScala.js"></script>
+<script type="text/javascript" src="../scripts/shBrushSql.js"></script>
+<script type="text/javascript" src="../scripts/shBrushXml.js"></script>
+<script type="text/javascript" src="../scripts/shBrushFortran.js"></script>
+
+<script type="text/javascript">SyntaxHighlighter.all();</script>
+</head>
+
+<body>
+<div id="wrapper">
+<div id="content">
+
+<div id="header">
+<a href="https://steward-fu.github.io/website/index.htm"><h1><span class="big darkBrown">S</span>teward</h1></a>
+<h2><span class="highlight">分享是一種喜悅、更是一種幸福</span></h2>
+</div>
+
+<div id="page">
+
+<!-- body -->
+<h3><a href="../index.htm">掌機</a> - Nintendo DS - <b>Build blocksds-sdk</b></h3>
+<hr size="1"><br>
+<p>
+參考資訊：<br>
+https://codeberg.org/blocksds/sdk<br>
+https://blocksds.skylyrac.net/docs/setup/from_source/<br><br>
+
+步驟如下：
+</p>
+<pre>
+$ sudo apt-get install -y --no-install-recommends \
+    git \
+    build-essential \
+    ca-certificates \
+    gcc-arm-none-eabi \
+    binutils-arm-none-eabi \
+    picolibc-arm-none-eabi \
+    libstdc++-arm-none-eabi-picolibc
+
+$ S=/usr/lib/gcc/arm-none-eabi/12.2.1/picolibc.specs
+$ sed 's/%{!T:-Tpicolibc.ld} //' /usr/lib/picolibc/arm-none-eabi/picolibc.specs | sudo tee $S &gt; /dev/null
+$ arm-none-eabi-gcc -print-file-name=picolibc.specs
+    /usr/lib/gcc/arm-none-eabi/12.2.1/picolibc.specs
+
+$ mkdir -p ~/armwrap
+$ cd ~/armwrap
+$ for t in gcc g++ c++ cpp; do cat &gt; arm-none-eabi-$t &lt;&lt; EOF
+#!/bin/sh
+case " \$* " in *" -specs="*|*" --specs="*) ;; *) set -- -specs=picolibc.specs "\$@" ;; esac
+exec /usr/bin/arm-none-eabi-$t "\$@"
+EOF
+chmod +x arm-none-eabi-$t; done
+
+$ for f in /usr/bin/arm-none-eabi-*; do [ -e "$(basename $f)" ] || ln -s "$f" .; done
+$ echo '#include &lt;stdio.h&gt;' | ~/armwrap/arm-none-eabi-gcc -E -H -x c - -o /dev/null 2&gt;&amp;1 | head -1
+    . /usr/lib/picolibc/arm-none-eabi/include/stdio.h
+
+$ cd
+$ git clone https://github.com/blocksds/sdk.git blocksds-1.9.1
+$ cd blocksds-1.9.1
+$ git checkout v1.9.1
+$ until git submodule update --init --recursive; do sleep 10; done
+
+$ echo '#include &lt;stdio.h&gt;' | BLOCKSDS=$PWD arm-none-eabi-gcc -specs=$PWD/sys/crts/ds_arm9.specs -E -H -x c - -o /dev/null 2&gt;&amp;1 | head -3
+    . /usr/lib/picolibc/arm-none-eabi/include/stdio.h
+    .. /usr/lib/picolibc/arm-none-eabi/include/inttypes.h
+    ... /usr/lib/picolibc/arm-none-eabi/include/newlib.h
+
+$ cd libs/libnds
+$ cat &gt; include/uchar.h &lt;&lt; 'EOF'
+#ifndef LIBNDS_COMPAT_UCHAR_H__
+#define LIBNDS_COMPAT_UCHAR_H__
+#include &lt;stdint.h&gt;
+#ifndef __cplusplus
+typedef uint_least16_t char16_t;
+typedef uint_least32_t char32_t;
+#endif
+#endif
+EOF
+
+$ sed -i '0,/^#include &lt;stdio.h&gt;/s//#include &lt;sys\/types.h&gt;\n#include &lt;stdio.h&gt;/' include/nds/arm9/console.h
+$ sed -i '0,/^#include &lt;uchar.h&gt;/s//#include &lt;sys\/types.h&gt;\n#include &lt;uchar.h&gt;/' include/nds/utf.h
+$ sed -i '0,/^#include &lt;stdio.h&gt;/s//#include &lt;stdio.h&gt;\n#ifndef FOPEN_MAX\n#define FOPEN_MAX 64\n#endif/' source/common/libc/locks.c
+
+$ cd ../dswifi
+$ sed -i '0,/^#define SGIP_ERROR(a)/s//#include &lt;errno.h&gt;\n#ifndef ESHUTDOWN\n#define ESHUTDOWN 110\n#endif\n#define SGIP_ERROR(a)/' source/arm9/sgIP/sgIP_Config.h
+
+$ cd ../../
+$ sed -i 's/ LINKER_VERSION;//' sys/crts/*.ld
+$ sed -i 's/-std=gnu23/-std=gnu17/' sys/dldi_r4/Makefile.driver
+
+$ BLOCKSDS=$PWD ARM_NONE_EABI_PATH=$HOME/armwrap/ make -j4
+$ sudo mkdir -p /opt/blocksds/external
+$ sudo chown -R $USER: /opt/blocksds
+$ make install
+
+$ cd examples/graphics_2d/bg_regular
+$ ARM_NONE_EABI_PATH=$HOME/armwrap/ make
+$ file bg_regular.nds 
+    bg_regular.nds: Nintendo DS ROM image: "HOMEBREW" (####, Rev.00) (DSi enhanced) (multiboot)
+</pre><br>
+
+<p>
+之後編譯自己的專案時，ARM_NONE_EABI_PATH一定要指向~/armwrap/(不能用/usr/bin/，否則會使用newlib)，建議直接寫進~/.bashrc<br>
+</p>
+<pre>
+$ echo 'export ARM_NONE_EABI_PATH=$HOME/armwrap/' &gt;&gt; ~/.bashrc
+</pre>
+
+<!-- tail -->
+<br>
+</div>
+
+</div>
+</div>
+</body>
+</html>
